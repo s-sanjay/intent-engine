@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rewrite code"
+  short_description: "Port a function and compare its behavior"
+  default_prompt: "Use $intent:rewrite for this task. Port this function and check the original and rewrite against the same contract."

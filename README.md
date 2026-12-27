@@ -1,87 +1,63 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/brand/intent-dark.svg">
-  <img src="docs/brand/intent.svg" width="232" alt="Intent">
+  <img src="docs/brand/intent.svg" width="340" alt="Intent">
 </picture>
 
-**Find the input that breaks your rewrite.** Describe what your code should do in a small file called a contract. Intent checks your implementation against that contract and shows you where they disagree.
+**Give Codex a rule to check when it changes your code.** Intent turns a requirement into an executable contract and shows the exact input where a rewrite behaves differently.
 
-## Quick start
+## Use Intent to
 
-Try a search rewrite in one command with [uv](https://docs.astral.sh/uv/) and Git. No checkout or project setup needed.
-
-```sh
-uvx --from git+https://github.com/s-sanjay/intent-engine@v0.3.0 intent demo
-```
-
-Imagine porting a search box to Python. A user pastes `A B` with a **nonbreaking space**. The search index stored one term. Python’s `split()` turns it into two terms. The query can miss the very text the user copied.
-
-| On that input | Terms | Across 12 separators |
-|---|---|---|
-| Tantivy’s rule | `A B` | Expected behavior |
-| First rewrite | `A` and `B` | 8/12 match |
-| Fixed rewrite | `A B` | **12/12 match** |
-
-The fix is to split only on the five separators Tantivy uses. [See the exact rule](contracts/tantivy/whitespace/intent.toml) or [download the interactive demo](https://github.com/s-sanjay/intent-engine/releases/download/v0.3.0/intent-demo-0.3.0.html) and switch between the two versions offline.
-
-## Install with uv
-
-```sh
-uv tool install git+https://github.com/s-sanjay/intent-engine@v0.3.0
-intent demo sqlite
-```
-
-The CLI uses Python 3.11+ and has no runtime dependencies. Already cloned the repository? Run `uv tool install .` or skip installation with `python3 -m intent demo`.
-
-## Pick one behavior you care about
-
-| Try it | What could go wrong? |
+| Your goal | Ask Codex |
 |---|---|
-| `intent demo sqlite` | A filter keeps a row that [SQL would drop](docs/examples.md#sqlite) because the exclusion list contains NULL. |
-| `intent demo tantivy` | A pasted space [changes how many terms you search for](docs/examples.md#tantivy). |
-| `intent demo lucene` | A phrase search [accepts words in reverse order](docs/examples.md#lucene) too easily. |
-| `intent demo kafka` | A dashboard [mixes up metrics](docs/examples.md#kafka) for `orders.eu` and `orders_eu`. |
-| `intent demo postgres` | A lookup [misses a padded ID](docs/examples.md#postgresql) after a column type changes. |
+| [Rewrite code](docs/codex.md#rewrite-code) | `$intent:rewrite Port ships_free to JavaScript. Check both versions against the shipping rule.` |
+| [Understand code](docs/codex.md#understand-code) | `$intent:understand Why does a $50 order ship free? Show me the branch that decides.` |
+| [Encode behavior](docs/codex.md#encode-behavior) | `$intent:encode Turn the free-shipping policy in policy.md into a contract. Test the exact threshold.` |
+| [Review a change](docs/codex.md#review-a-change) | `$intent:review Check this diff. Which customers would now pay for shipping?` |
 
-Each demo runs two small Python implementations against a bundled contract. [Browse all 50 examples](docs/examples.md) by input, result, and impact, or [reproduce the comparisons with the original libraries](docs/upstream.md).
-
-## Check your own rewrite
+## Add to Codex
 
 ```sh
-intent init search.limit
-intent explain search.limit available=5
+codex plugin marketplace add s-sanjay/intent-engine --ref v0.4.0
+codex plugin add intent@intent-engine
 ```
 
-The starter returns three results when five are available. In `contracts/search/limit/intent.toml`, replace that rule with the behavior you want. Add an example you know is right, then resolve the draft question.
+Open Codex in your project. Type `$` and choose an Intent skill. The plugin can use [uv](https://docs.astral.sh/uv/) and Git to run checks on demand. [Setup and first prompts](docs/codex.md)
 
-Run `intent challenge search.limit` to see which changes to the rules your examples would miss. Then use `intent compare` to test a program in any language that reads and writes [one JSON object per line](docs/contracts.md#compare-a-program).
+## What does Intent catch?
+
+The policy says **orders of $50 or more ship free**. A JavaScript port changes one character.
+
+```diff
+- subtotal >= 50
++ subtotal > 50
+```
+
+The port agrees on 100 out of 101 whole-dollar subtotals. **The one miss charges shipping on a $50 order.** Restore `>=` and all 101 checks pass.
+
+[Run the Python → JavaScript example](examples/shipping/README.md) · [Read the contract](examples/shipping/intent.toml) · [Explore 50 more examples](docs/examples.md)
+
+## Use the CLI directly
+
+```sh
+uv tool install git+https://github.com/s-sanjay/intent-engine@v0.4.0
+intent init checkout.shipping
+```
+
+Replace the starter in `contracts/checkout/shipping/intent.toml` with your rule and independent examples. Run `intent challenge checkout.shipping` to see which rule changes your examples would miss. Use [`intent compare`](docs/contracts.md#compare-a-program) to check an implementation in any language.
 
 <details>
-<summary>Try the starter with a working limit.py</summary>
-
-Keep the original starter for this example. Save this as `limit.py`.
-
-```python
-import json, sys
-
-for line in sys.stdin:
-    available = json.loads(line)["available"]
-    print(json.dumps({"output": min(available, 3)}))
-```
+<summary>Just exploring? Try a guided example without a checkout.</summary>
 
 ```sh
-intent compare search.limit -- python3 limit.py
+uvx --from git+https://github.com/s-sanjay/intent-engine@v0.4.0 intent demo sqlite
 ```
 
-All seven cases should match. Change `3` to `4` in the Python code and run it again to see which inputs break.
+The optional walkthrough compares two small Python implementations against a bundled rule. Try `tantivy`, `kafka`, `lucene` or `postgres` too. [Download the interactive walkthrough](https://github.com/s-sanjay/intent-engine/releases/download/v0.4.0/intent-demo-0.4.0.html) to explore the recorded results offline.
 
 </details>
 
-## What does a pass mean?
+### What does a pass mean?
 
-The implementation agreed with the contract on the inputs you chose. A person still needs to check that the rule captures the intended behavior. The [preview results](docs/results.json) cover 71,007 input combinations across 50 contracts, all pending human review. The [formal proof](adapters/zerolang/README.md) covers one SQLite page-size decoder.
+The implementation matched the rule on the inputs you chose. You still decide whether the rule captures your intent. The [reference comparisons](docs/upstream.md) cover 71,007 inputs across 50 contracts, all pending human review. A separate [formal proof](adapters/zerolang/README.md) covers one SQLite decoder.
 
-## Contribute
-
-[Bring a surprising input](CONTRIBUTING.md), [report a behavior difference](https://github.com/s-sanjay/intent-engine/issues/new?template=behavior.yml), or [tell us where you got stuck](https://github.com/s-sanjay/intent-engine/issues/new?template=feedback.yml).
-
-[Contract syntax](docs/contracts.md) · [Rewrite guide](docs/rewrites.md) · [Coding agents](AGENTS.md) · [Security](SECURITY.md) · [Apache-2.0](LICENSE) · [Notice](NOTICE)
+[Contribute](CONTRIBUTING.md) · [Give feedback](https://github.com/s-sanjay/intent-engine/issues/new?template=feedback.yml) · [Contract syntax](docs/contracts.md) · [Rewrite guide](docs/rewrites.md) · [Security](SECURITY.md) · [Apache-2.0](LICENSE)

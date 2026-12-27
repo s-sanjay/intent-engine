@@ -23,4 +23,27 @@ replacement = "const replay=" + json.dumps(replay, separators=(",", ":")) + ";"
 after, count = re.subn(r"^const replay=.*;$", replacement, before, flags=re.M)
 if count != 1:
     raise SystemExit("expected exactly one replay line")
-site.write_text(after, encoding="utf-8")
+
+# Keep the checkout example tied to the actual ports and the policy contract.
+example = ROOT / "examples" / "shipping"
+policy = Contract.load(example / "intent.toml")
+orders = list(policy.inputs())
+if [row["subtotal"] for row in orders] != list(range(101)):
+    raise SystemExit("checkout replay expects whole-dollar subtotals 0 to 100")
+js = ["node", str(example / "rewrite.mjs")]
+shipping = {
+    "policy": [policy.decide(row)[1] for row in orders],
+    "original": run_adapter([sys.executable, str(example / "original.py")], orders),
+    "broken": run_adapter(js + ["--broken"], orders),
+    "fixed": run_adapter(js, orders),
+}
+if not shipping["policy"] == shipping["original"] == shipping["fixed"]:
+    raise SystemExit("original, fixed port and shipping policy must agree")
+if [i for i, value in enumerate(shipping["broken"]) if value != shipping["policy"][i]] != [50]:
+    raise SystemExit("the incorrect port should differ only at $50")
+bits = {name: [int(v) for v in values] for name, values in shipping.items()}
+replacement = "const shipping=" + json.dumps(bits, separators=(",", ":")) + ";"
+updated, count = re.subn(r"^const shipping=.*;$", replacement, after, flags=re.M)
+if count != 1:
+    raise SystemExit("expected exactly one checkout replay line")
+site.write_text(updated, encoding="utf-8")

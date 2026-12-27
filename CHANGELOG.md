@@ -1,9 +1,16 @@
 # Intent Engine releases
 
+## 0.4.0 · Intent for Codex
+
+- Choose [one of four Codex skills](docs/codex.md) to understand existing code, encode a rule, check a rewrite or review a change. Install the plugin from this repository or open the checkout in Codex.
+- Try all four tasks with the same [shipping policy](examples/shipping/README.md). Compare a Python function and a JavaScript port on 101 whole-dollar subtotals.
+- Running `intent` now shows the main tasks and an ASCII wordmark in interactive terminals. The optional `intent demo` command still works.
+- Comparison replays now retain explicit TOML file paths, including paths outside the current project's contracts folder.
+
 ## 0.3.0 · Guided examples
 
 - Run `intent demo` from any directory. See where a Python rewrite diverges, why the result matters and how to fix it. Five bundled demos work without a local project or external services.
-- Try or install the CLI with [uv](README.md#install-with-uv). The wheel and zipapp both include the five demo contracts.
+- Try or install the CLI with [uv](README.md#use-the-cli-directly). The wheel and zipapp both include the five demo contracts.
 - Pick a question in the offline demo to open the corresponding rule. The [examples guide](docs/examples.md) and searchable report explain an input and its practical impact for each of the 50 checks.
 - The reference comparisons were rerun. All 57 adapter runs gave the same results as 0.2.0.
 

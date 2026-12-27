@@ -15,16 +15,9 @@ from .review import approve, diff, inspect, write_report, compare_adapter
 
 def parser():
     cli = argparse.ArgumentParser(prog="intent", description="Executable contracts for software rewrites.",
-        epilog="Start with intent demo. Run intent init my-project.limit to write your own contract.")
+        epilog="Start with intent init my-project.limit or use intent list to find existing contracts.")
     cli.add_argument("--version", action="version", version=f"intent {__version__}")
     commands = cli.add_subparsers(dest="action", required=True, metavar="COMMAND")
-    tutorial = commands.add_parser(
-        "demo", help="see a rewrite fail and pass without setting up a project",
-        description="Compare two Python rewrites against a bundled contract. No files are created.",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="\n".join(f"  {name:<10} {item.question}" for name, item in demo.DEMOS.items()),
-    )
-    tutorial.add_argument("project", nargs="?", choices=demo.DEMOS, default="tantivy")
     init = commands.add_parser("init", help="scaffold a draft contract, optionally from a Markdown file")
     init.add_argument("name", help="e.g. catalog.page-limit")
     init.add_argument("--from", dest="source", type=Path, metavar="INTENT.md")
@@ -57,6 +50,13 @@ def parser():
     p = commands.add_parser("export", help="export JSON Lines vectors or a portable JSON contract")
     p.add_argument("target")
     p.add_argument("--format", choices=["vectors", "contract"], default="vectors")
+    tutorial = commands.add_parser(
+        "demo", help="try an optional walkthrough with bundled examples",
+        description="Compare two Python rewrites against a bundled contract. No files are created.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="\n".join(f"  {name:<10} {item.question}" for name, item in demo.DEMOS.items()),
+    )
+    tutorial.add_argument("project", nargs="?", choices=demo.DEMOS, default="tantivy")
     return cli
 
 
@@ -205,9 +205,11 @@ def compare(c, args, command):
         print(js(result))
     else:
         print(f"{'FAIL' if failures else 'MATCH'}  {c.id}   {c.size - failures:,}/{c.size:,} outputs matched")
+        # Explicit paths can point outside contracts/ or shadow a local ID.
+        target = str(c.path) if c.path.is_relative_to(args.target) else c.id
         for ex in sample:
             print(f"  {ex['rule']}   {js(ex['input'])}   expected {js(ex['expected'])}, got {js(ex['actual'])}")
-            print("  ", replay(c.id, ex["input"]))
+            print("  ", replay(target, ex["input"]))
     return int(bool(failures))
 
 
@@ -277,7 +279,17 @@ def main(argv=None):
     if argv[:1] == ["compare"] and "--" in argv:
         i = argv.index("--")
         argv, command = argv[:i], argv[i+1:]
-    args = parser().parse_args(argv or ["--help"])
+    if not argv:
+        if sys.stdout.isatty():
+            print(files("intent").joinpath("logo.txt").read_text(encoding="utf-8"))
+        print(f"Intent {__version__}  ·  Use Intent to")
+        print("  Understand a rule    intent list  /  intent explain ID name=value")
+        print("  Encode behavior      intent init project.rule")
+        print("  Check a rewrite      intent compare ID -- PROGRAM")
+        print("  Review a change      intent diff before.toml after.toml")
+        print("\nRun intent --help for all commands.")
+        return 0
+    args = parser().parse_args(argv)
     try:
         return execute(args, command)
     except BrokenPipeError:

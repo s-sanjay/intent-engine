@@ -1,0 +1,4 @@
+interface:
+  display_name: "Understand code"
+  short_description: "Explain a decision with two concrete inputs"
+  default_prompt: "Use $intent:understand for this task. Trace a decision in my code and explain when its result changes."

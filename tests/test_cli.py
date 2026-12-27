@@ -1,5 +1,7 @@
 import json
 from pathlib import Path
+import shlex
+import shutil
 import subprocess
 import sys
 import unittest
@@ -87,6 +89,35 @@ class CLI(unittest.TestCase):
         self.assertEqual(result["mismatches"], 3)
         self.assertEqual(result["examples"][0]["input"], {"available": 4})
         self.assertIn("missing response", self.run_cli(*prefix, "pass", status=2))
+
+    def test_compare_replays_resolve_the_same_file(self):
+        self.run_cli("init", "demo.cap")
+        folder = Path("Sam's examples")
+        (self.root / folder).mkdir()
+        external = folder / "intent.toml"
+        shutil.copyfile(self.root / "contracts/demo/cap/intent.toml", self.root / external)
+        script = 'import sys\nfor line in sys.stdin: print(\'{"output":0}\')'
+        for target, expected in [("demo.cap", "demo.cap"), ("demo", "demo.cap"),
+                                 (folder, external), (external, external)]:
+            with self.subTest(target=target):
+                out = self.run_cli("compare", target, "--", sys.executable, "-c", script, status=1)
+                command = shlex.split(out.splitlines()[2])
+                self.assertEqual(command, ["intent", "explain", str(expected), "available=1"])
+                self.assertEqual(json.loads(self.run_cli(*command[1:], "--json"))["output"], 1)
+
+    @unittest.skipUnless(shutil.which("node"), "shipping rewrite requires Node.js")
+    def test_shipping_rewrite(self):
+        example = ROOT / "examples/shipping"
+        prefix = ["compare", example / "intent.toml", "--json", "--"]
+        rewrite = ["node", example / "rewrite.mjs"]
+        for adapter in ([sys.executable, example / "original.py"], rewrite):
+            result = json.loads(self.run_cli(*prefix, *adapter))
+            self.assertEqual((result["inputs"], result["mismatches"]), (101, 0))
+        broken = json.loads(self.run_cli(*prefix, *rewrite, "--broken", status=1))
+        self.assertEqual(broken["mismatches"], 1)
+        self.assertEqual(broken["examples"], [
+            {"input": {"subtotal": 50}, "expected": True, "actual": False, "rule": "S1"}
+        ])
 
     def test_real_contracts(self):
         result = json.loads(self.run_cli("challenge", ROOT/"contracts", "--json", "--strict"))

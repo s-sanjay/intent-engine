@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rewrite-intent"
-version = "0.3.0"
+version = "0.4.0"
 description = "Check behavior contracts and compare software rewrites over finite input domains"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -26,7 +26,7 @@ packages = ["intent", "intent.samples"]
 package-dir = {"intent.samples" = "contracts"}
 
 [tool.setuptools.package-data]
-intent = ["*.html", "*.toml"]
+intent = ["*.html", "*.toml", "logo.txt"]
 "intent.samples" = [
     "tantivy/whitespace/intent.toml",
     "sqlite/not-in/intent.toml",

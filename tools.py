@@ -14,7 +14,7 @@ with TemporaryDirectory() as tmp:
     for name in ("LICENSE", "NOTICE"):
         shutil.copyfile(root / name, Path(tmp) / name)
     for source in (root / "intent").iterdir():
-        if source.suffix in {".py", ".toml", ".html"}:
+        if source.name == "logo.txt" or source.suffix in {".py", ".toml", ".html"}:
             shutil.copyfile(source, folder / source.name)
     config = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     for sample in config["tool"]["setuptools"]["package-data"]["intent.samples"]:

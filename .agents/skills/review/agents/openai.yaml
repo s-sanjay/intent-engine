@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review a change"
+  short_description: "Find a behavior change in a patch"
+  default_prompt: "Use $intent:review for this task. Review this diff for behavior changes and show a reproducing input."

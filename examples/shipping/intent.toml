@@ -1,0 +1,36 @@
+schema = 1
+id = "checkout.free-shipping"
+title = "Decide whether an order ships free"
+intent = "An order ships free when the subtotal is at least $50."
+source = "examples/shipping/policy.md"
+scope = "Whole-dollar subtotals from $0 through $100. Only eligibility is checked. Fractions, negative amounts and shipping fees are outside this example."
+
+[domain]
+subtotal = { min = 0, max = 100 }
+
+[[rules]]
+id = "S1"
+description = "Exactly $50 qualifies, as does any higher subtotal."
+when = "subtotal >= 50"
+expect = "True"
+
+[[rules]]
+id = "S2"
+description = "Orders below $50 pay for shipping."
+when = "otherwise"
+expect = "False"
+
+[[examples]]
+name = "One dollar short"
+input = { subtotal = 49 }
+expected = false
+
+[[examples]]
+name = "Exactly at the threshold"
+input = { subtotal = 50 }
+expected = true
+
+[[examples]]
+name = "One dollar above"
+input = { subtotal = 51 }
+expected = true

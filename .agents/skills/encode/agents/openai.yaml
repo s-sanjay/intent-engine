@@ -1,0 +1,4 @@
+interface:
+  display_name: "Encode behavior"
+  short_description: "Turn one requirement into a checked rule"
+  default_prompt: "Use $intent:encode for this task. Turn this requirement into an Intent contract and test the boundary."
