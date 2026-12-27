@@ -9,13 +9,13 @@ Start with one decision your users can observe. For example, a customer expects 
 **In your own project**, install the plugin using a Codex CLI with `codex plugin marketplace add` and `codex plugin add` support.
 
 ```sh
-codex plugin marketplace add s-sanjay/intent-engine --ref v0.4.0
+codex plugin marketplace add s-sanjay/intent-engine --ref v0.5.0
 codex plugin add intent@intent-engine
 ```
 
 Open a new Codex session in the project. Type `$` to see the skills or use `/skills`. If they are missing, check `codex plugin list --marketplace intent-engine` and that you are using the same Codex profile. The marketplace is the public [Intent repository](../.agents/plugins/marketplace.json).
 
-The [plugin](../.agents/.codex-plugin/plugin.json) contains instructions, examples and a shared [command reference](../.agents/references/engine.md). It has no hooks, remote service or background process. Codex can read code without the CLI. To execute checks in another project it can use an installed Intent CLI or fetch the pinned version with uv and Git. For an offline project, prepare the CLI first with `uv tool install git+https://github.com/s-sanjay/intent-engine@v0.4.0`.
+The [plugin](../.agents/.codex-plugin/plugin.json) contains instructions, examples and a shared [command reference](../.agents/references/engine.md). It has no hooks, remote service or background process. Codex can read code without the CLI. To execute checks in another project it can use an installed Intent CLI or fetch the pinned version with uv and Git. For an offline project, prepare the CLI first with `uv tool install git+https://github.com/s-sanjay/intent-engine@v0.5.0`.
 
 ## Understand code
 
@@ -50,7 +50,7 @@ examples/shipping/candidate.mjs. Compare both programs against
 examples/shipping/intent.toml and report their match counts. Keep the contract fixed.
 ```
 
-Expect separate results for the original and candidate. Each should match all 101 whole-dollar inputs. If the original fails, investigate the discrepancy before treating the behavior as a requirement. Cents, discounts and fee amounts are outside this check.
+Look for `intent verify RULE --old "REFERENCE" --new "CANDIDATE"` in the run log. Expect separate results for the original and candidate. Each should match all 101 whole-dollar inputs. If the original fails, investigate the discrepancy before treating the behavior as a requirement. Cents, discounts and fee amounts are outside this check.
 
 For a real port with a surprise, [try SQLite substr](../examples/sqlite-substr/README.md). The first port passed every contract case and crashed on a valid JSON string. The example includes the original agent workflow, first attempt, fix and independent checks.
 
@@ -65,6 +65,16 @@ result and customer impact. Do not edit files.
 ```
 
 The deliberately broken branch returns `false` at $50. The rule expects `true`. [Reproduce the mismatch](../examples/shipping/README.md#check-the-rewrite) or adapt the prompt to review a real diff. If a change edits both code and policy, compare the old and new rules separately with `intent diff`.
+
+## Clarify an ambiguous rule
+
+```text
+$intent:encode Does start zero mean the first character, or does it
+consume one position before the string? Draft both interpretations.
+Show me one input that distinguishes them. Leave approval to me.
+```
+
+In the checkout you can run `python3 -m intent clarify examples/sqlite-rewrite/intent.toml examples/sqlite-rewrite/clamp.toml`. The tool checks the two written interpretations. You can use different people or models to prepare them independently. Agreement on a finite set still leaves the human decision open.
 
 ## What to trust
 

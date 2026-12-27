@@ -1,6 +1,6 @@
 {
   "name": "intent",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Understand code, encode a behavior, check a rewrite or review a change against an executable contract.",
   "author": {"name": "Intent Engine contributors"},
   "homepage": "https://github.com/s-sanjay/intent-engine",

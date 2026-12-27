@@ -1,0 +1,38 @@
+schema = 1
+id = "sqlite.clamp"
+title = "What if zero means the first character?"
+intent = "Treat a zero start the same as one."
+source = "Alternative reading for review. This is a proposed change to SQLite semantics."
+scope = "Only the text abc, starts -1, 0, 1 and lengths 1 through 4. Compare the exact returned text."
+
+[domain]
+text = ["abc"]
+start = [-1, 0, 1]
+length = [1, 2, 3, 4]
+
+[[rules]]
+id = "Last"
+description = "Minus one starts at the last character."
+when = "start == -1"
+expect = "'c'"
+
+[[rules]]
+id = "First"
+description = "Zero and one both start at the first character."
+when = "otherwise"
+expect = "'a' if length == 1 else 'ab' if length == 2 else 'abc'"
+
+[[examples]]
+name = "Last character"
+input = { text = "abc", start = -1, length = 1 }
+expected = "c"
+
+[[examples]]
+name = "Zero means the first character"
+input = { text = "abc", start = 0, length = 1 }
+expected = "a"
+
+[[examples]]
+name = "Two characters from the first position"
+input = { text = "abc", start = 1, length = 2 }
+expected = "ab"

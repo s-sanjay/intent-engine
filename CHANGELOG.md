@@ -1,6 +1,10 @@
 # Intent Engine releases
 
-## Unreleased
+## 0.5.0 · Check a rewrite on every change
+
+- Run `intent verify RULE --old "OLD" --new "NEW"` to compare the old program, the new program and the rule together. Supply a digest from trusted CI with `--pin` to detect edits to the contract. A pinned check can run after the original program retires.
+- Use `intent clarify A B` to check both interpretations, challenge their examples and see where they disagree.
+- [Replay the same-model SQLite trial](examples/sqlite-rewrite/README.md). Both final ports passed 9,637 independent cases. See a later regression blocked even after a simulated local reapproval.
 
 - Reproduce a [SQLite substring port](examples/sqlite-substr/README.md) that passed 1,445 checks and crashed on a literal Unicode separator. The rewrite skill now asks for an independent check beyond the contract.
 - Replay failing strings with embedded NUL or line breaks using `intent explain --input-json`. Diagnostic commands retain explicit contract paths.
@@ -16,7 +20,7 @@
 ## 0.3.0 · Guided examples
 
 - Run `intent demo` from any directory. See where a Python rewrite diverges, why the result matters and how to fix it. Five bundled demos work without a local project or external services.
-- Try or install the CLI with [uv](README.md#use-the-cli-directly). The wheel and zipapp both include the five demo contracts.
+- Try or install the CLI with [uv](README.md#try-it). The wheel and zipapp both include the five demo contracts.
 - Pick a question in the offline demo to open the corresponding rule. The [examples guide](docs/examples.md) and searchable report explain an input and its practical impact for each of the 50 checks.
 - The reference comparisons were rerun. All 57 adapter runs gave the same results as 0.2.0.
 

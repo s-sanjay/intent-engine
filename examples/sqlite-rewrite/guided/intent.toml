@@ -1,0 +1,116 @@
+schema = 1
+id = "sqlite.substr"
+title = "SQLite substr for zero or two visible code points"
+intent = "Count from one or backwards from the first NUL or end. Include positions from start up to start + length, swapping endpoints for negative lengths, before clipping to the visible text."
+source = "original.py query using SQLite substr(?, ?, ?). Examples checked by running the reference."
+scope = "Four strings, valid integer arguments near the visible positions and at the permitted extremes. Other text and validation errors are tested separately."
+questions = []
+
+[domain]
+text = ["", "\u0000a", "a🙂", "a🙂\u0000b"]
+start = [-10000, -9999, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 9999, 10000]
+length = [-10000, -9999, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 9999, 10000]
+
+[[rules]]
+id = "empty"
+description = "No visible characters."
+when = "text == '' or text == '\\x00a'"
+expect = "''"
+
+[[rules]]
+id = "left"
+description = "At or before the first character, the other endpoint decides how much of the prefix is visible."
+when = "text != '' and text != '\\x00a' and (start <= -2 or 0 <= start <= 1)"
+expect = "'' if (start + 3 if start < 0 else start) + length <= 1 else 'a' if (start + 3 if start < 0 else start) + length == 2 else 'a🙂'"
+
+[[rules]]
+id = "middle"
+description = "Between the two characters, choose by direction."
+when = "text != '' and text != '\\x00a' and (start == -1 or start == 2)"
+expect = "'a' if length < 0 else '' if length == 0 else '🙂'"
+
+[[rules]]
+id = "right"
+description = "Past the end, backwards lengths can reach the suffix."
+when = "otherwise"
+expect = "'' if start + length > 2 else '🙂' if start + length == 2 else 'a🙂'"
+
+[[examples]]
+name = "empty"
+input = { text = "", start = 1, length = 1 }
+expected = ""
+
+[[examples]]
+name = "leading NUL"
+input = { text = "\u0000a", start = 1, length = 1 }
+expected = ""
+
+[[examples]]
+name = "-3 by 1"
+input = { text = "a🙂", start = -3, length = 1 }
+expected = ""
+
+[[examples]]
+name = "-2 by 1"
+input = { text = "a🙂\u0000b", start = -2, length = 1 }
+expected = "a"
+
+[[examples]]
+name = "-1 by -1"
+input = { text = "a🙂", start = -1, length = -1 }
+expected = "a"
+
+[[examples]]
+name = "0 by 1"
+input = { text = "a🙂\u0000b", start = 0, length = 1 }
+expected = ""
+
+[[examples]]
+name = "0 by 2"
+input = { text = "a🙂", start = 0, length = 2 }
+expected = "a"
+
+[[examples]]
+name = "0 by 3"
+input = { text = "a🙂\u0000b", start = 0, length = 3 }
+expected = "a🙂"
+
+[[examples]]
+name = "1 by 2"
+input = { text = "a🙂", start = 1, length = 2 }
+expected = "a🙂"
+
+[[examples]]
+name = "2 by 0"
+input = { text = "a🙂\u0000b", start = 2, length = 0 }
+expected = ""
+
+[[examples]]
+name = "2 by 1"
+input = { text = "a🙂", start = 2, length = 1 }
+expected = "🙂"
+
+[[examples]]
+name = "3 by -1"
+input = { text = "a🙂\u0000b", start = 3, length = -1 }
+expected = "🙂"
+
+[[examples]]
+name = "4 by -3"
+input = { text = "a🙂", start = 4, length = -3 }
+expected = "a🙂"
+
+[[examples]]
+name = "5 by -2"
+input = { text = "a🙂\u0000b", start = 5, length = -2 }
+expected = ""
+
+[[examples]]
+name = "10000 by -10000"
+input = { text = "a🙂", start = 10000, length = -10000 }
+expected = "a🙂"
+
+[[examples]]
+name = "-10000 by 9999"
+input = { text = "a🙂\u0000b", start = -10000, length = 9999 }
+expected = "a"

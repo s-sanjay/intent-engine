@@ -3,120 +3,100 @@
   <img src="docs/brand/intent.svg" width="340" alt="Intent">
 </picture>
 
-```text
-Natural Language Intent
-          ↓
-Validated Requirements
-          ↓
-Formal Specification
-          ↓
-Verified Machine Code
-```
+**Keep the behavior you reviewed, even after the original code is gone.**
 
-## Can we achieve 100% verification?
+Intent is a small, standalone checker with prompts for coding agents. Use any model, or write the rule yourself. Run the same check on every change without calling a model.
 
-**Mathematically correct code can solve the wrong problem.** No proof can recover a person’s intent from unrestricted natural language alone.
+## Why use Intent if a good prompt works?
 
-- **Code → Spec** · A mathematical proof can establish that a routine meets its formal specification under a stated machine model.
-- **Spec → Intent** · A human still has to decide whether the specification captures what they meant.
+We gave two fresh Codex agents the same SQLite rewrite. Both final JavaScript ports passed **9,637 independent cases**. The prompt alone produced a good fuzzer. We kept it.
 
-We changed a SQLite page-size decoder to read `00 01` as **1 byte**. The solver rejected it. We put the same mistake in the spec. The solver returned **`PROVED`**. SQLite itself wrote those bytes for a **65,536-byte** page. [Run the experiment](adapters/zerolang/README.md#can-a-wrong-decoder-pass-a-proof)
-
-The goal is to let people review the rules while agents write code and solvers check it. Today, Intent helps you find missing requirements and check rewrites on finite inputs. The final proof step uses a separate verifier.
-
-## What happened on a real rewrite?
-
-We ported SQLite’s `substr()` to JavaScript with Codex. **All 1,445 contract cases passed. A single Unicode character still crashed the port.** [See the failing input, the fix and the independent checks](examples/sqlite-substr/README.md)
-
-## Use Intent to
-
-| Your goal | Ask Codex |
-|---|---|
-| [Rewrite code](docs/codex.md#rewrite-code) | `$intent:rewrite Port ships_free to JavaScript. Check both versions against the shipping rule.` |
-| [Understand code](docs/codex.md#understand-code) | `$intent:understand Why does a $50 order ship free? Show me the branch that decides.` |
-| [Encode behavior](docs/codex.md#encode-behavior) | `$intent:encode Turn the free-shipping policy in policy.md into a contract. Test the exact threshold.` |
-| [Review a change](docs/codex.md#review-a-change) | `$intent:review Check this diff. Which customers would now pay for shipping?` |
-
-## Add to Codex
-
-```sh
-codex plugin marketplace add s-sanjay/intent-engine --ref v0.4.0
-codex plugin add intent@intent-engine
-```
-
-Open Codex in your project. Type `$` and choose an Intent skill. The plugin can use [uv](https://docs.astral.sh/uv/) and Git to run checks on demand. [Setup and first prompts](docs/codex.md)
-
-## How it works
+Then we changed one line. The saved fuzzer caught the regression. So did a 12-case Intent rule with no SQLite dependency. When we changed the rule to excuse the bug, the independently pinned check rejected it before running the code.
 
 ```text
-$intent:understand   Extract the behavior from the code
-$intent:encode       Clarify ambiguities and write an executable spec
-intent check         Find gaps and conflicting rules
-intent diff          Compare two specs over their declared inputs
-intent challenge     Mutate rules and find counterexamples
-$intent:rewrite      Port the code against the same spec
-intent compare       Check each program against that spec
-$intent:review       Investigate a change independently
-intent approve       Record a human decision on one version of the spec
-zero prove           Verify one supported machine-code routine
+substr('abc', 0, 2)
+    SQLite     "a"
+    Rewrite    "ab"
+    Rule       "a"
 ```
 
-The `$` entries are Codex skills. The `intent` commands run locally. The final line refers to [Zerolang’s experimental prover](adapters/zerolang/README.md#repeat-the-proof), which takes its own formal spec and machine code. Review the translation between the two specs.
+[Run the experiment](examples/sqlite-rewrite/README.md) · [Inspect the rule](examples/sqlite-rewrite/intent.toml) · [Read the two prompts](examples/sqlite-rewrite/README.md#same-model-same-task)
 
-<details>
-<summary>See the techniques on a one-character shipping bug</summary>
+**Who controls the rule?** A local `approve` records a decision. Anyone who can edit that file can replace it. Give CI the reviewed digest independently and protect the check itself. [How to enforce it](docs/contracts.md#keep-a-decision-across-changes)
 
-The [policy](examples/shipping/policy.md) says **orders of $50 or more ship free**. A JavaScript rewrite drops one character.
+## Try it
 
-```diff
-- subtotal >= 50
-+ subtotal > 50
-```
-
-Tests at $49 and $51 pass either way. **Intent can find the missing $50 case before you run the rewrite.**
-
-| Technique | What happens in checkout |
-|---|---|
-| **Boundary testing** | Use the policy to decide what should happen just below, at, and above $50. |
-| **Exhaustive checking** | `intent check` evaluates all 101 whole-dollar subtotals from $0 through $100 and flags missing or conflicting rules. |
-| **Mutation testing** | `intent challenge` temporarily changes `>=` to `>`. If your examples miss the change, it finds a counterexample where the rules disagree. |
-| **Differential testing** | `intent compare` checks each program against the same contract. Python matches 101/101. The JavaScript port matches 100/101 and charges shipping at $50. |
-
-[See how Intent finds the missing case](examples/shipping/README.md#find-a-missing-example) · [Run the rewrite](examples/shipping/README.md#check-the-rewrite) · [Explore 50 more examples](docs/examples.md)
-
-</details>
-
-<details>
-<summary>How do I review a rule change?</summary>
-
-Use `intent explain` to see which rule decided a case. Use `intent diff` to compare two contracts and see which inputs were added, removed, or now get a different answer.
-
-A [human approval](docs/contracts.md#review-and-automation) records a fingerprint of the contract. Editing its intent, examples, or rules makes that approval stale, even if the outputs stay the same. Review changes to external policy documents separately.
-
-</details>
-
-## Use the CLI directly
+With Python 3.11+, [uv](https://docs.astral.sh/uv/) and Git, install the CLI in any project.
 
 ```sh
-uv tool install git+https://github.com/s-sanjay/intent-engine@v0.4.0
+uv tool install git+https://github.com/s-sanjay/intent-engine@v0.5.0
 intent init checkout.shipping
 ```
 
-Replace the starter in `contracts/checkout/shipping/intent.toml` with your rule and independent examples. Run `intent challenge checkout.shipping` to see which rule changes your examples would miss. Use [`intent compare`](docs/contracts.md#compare-a-program) to check an implementation in any language.
+Replace the sample with a rule and examples from the original program or policy. [Contract guide](docs/contracts.md)
 
-<details>
-<summary>Just exploring? Try a guided example without a checkout.</summary>
+For a complete example in this checkout, use Node.js 24 and Python 3.12. This command runs a real SQLite query and a JavaScript port on the same inputs, then checks each against the rule.
 
 ```sh
-uvx --from git+https://github.com/s-sanjay/intent-engine@v0.4.0 intent demo sqlite
+cd examples/sqlite-rewrite
+intent verify intent.toml --old "python3 original.py" --new "node guided/candidate.cjs"
+python3 replay.py --with-fuzzer
 ```
 
-The optional walkthrough compares two small Python implementations against a bundled rule. Try `tantivy`, `kafka`, `lucene` or `postgres` too. [Download the interactive walkthrough](https://github.com/s-sanjay/intent-engine/releases/download/v0.4.0/intent-demo-0.4.0.html) to explore the recorded results offline.
+The replay creates a temporary Git repository, tries two bad changes and a correction, and checks which commits reach the accepted branch. It uses a test review record and leaves your Git state alone.
 
-</details>
+## One rule, two readings
 
-### What does a pass mean?
+Does a start of zero mean “start at the first character” or “spend one position before it”? Both interpretations pass their own examples. See where they differ.
 
-A passing comparison means the implementation matched the rule on the inputs you chose. You still decide whether the rule captures your intent. The [reference comparisons](docs/upstream.md) cover 71,007 inputs across 50 contracts, all pending human review. A separate [formal proof with Zerolang and Z3](adapters/zerolang/README.md) covers one SQLite decoder.
+```sh
+intent clarify intent.toml clamp.toml
+```
 
-[Contribute](CONTRIBUTING.md) · [Give feedback](https://github.com/s-sanjay/intent-engine/issues/new?template=feedback.yml) · [Contract syntax](docs/contracts.md) · [Rewrite guide](docs/rewrites.md) · [Security](SECURITY.md) · [Apache-2.0](LICENSE)
+```text
+{"length":1,"start":0,"text":"abc"}   A → ""     B → "a"
+{"length":2,"start":0,"text":"abc"}   A → "a"    B → "ab"
+{"length":3,"start":0,"text":"abc"}   A → "ab"   B → "abc"
+```
+
+The command exits 1 on disagreement. It checks both drafts for gaps, changes individual rules to test the examples, and compares the answers on every declared input. You decide which reading to keep.
+
+## Which command do I need?
+
+| Goal | Command |
+|---|---|
+| Check the old and new programs together | `intent verify RULE --old "OLD" --new "NEW"` |
+| Keep checking after retiring the original | `intent verify RULE --pin "$REVIEWED_DIGEST" --new "NEW"` |
+| Find where two interpretations disagree | `intent clarify A B` |
+| Find missing examples by changing rules | `intent challenge RULE --strict` |
+| Check one program | `intent compare RULE -- PROGRAM` |
+| Compare only the mappings of two rules | `intent diff A B` |
+| Read a rule and its full review digest | `intent show RULE` |
+
+[See all commands](docs/contracts.md) · [Explore 50 examples](docs/examples.md) · [Try the shipping exercise](examples/shipping/README.md)
+
+## Optional Codex plugin
+
+```sh
+codex plugin marketplace add s-sanjay/intent-engine --ref v0.5.0
+codex plugin add intent@intent-engine
+```
+
+Open a new session and choose a skill with `$`.
+
+| Your goal | Ask Codex |
+|---|---|
+| [Rewrite code](docs/codex.md#rewrite-code) | `$intent:rewrite Port this function to JavaScript. Run both versions on the same inputs.` |
+| [Understand code](docs/codex.md#understand-code) | `$intent:understand Which branch makes a $50 order ship free?` |
+| [Encode behavior](docs/codex.md#encode-behavior) | `$intent:encode Show me where two readings of this policy disagree.` |
+| [Review a change](docs/codex.md#review-a-change) | `$intent:review Which customers would now pay for shipping?` |
+
+[Setup and worked prompts](docs/codex.md) · [Read the original Unicode bug report](examples/sqlite-substr/README.md)
+
+## What does a pass mean?
+
+The programs agreed with the rule on the specified inputs. People still need to review the rule, the examples, and what the check leaves out. A small rule and a broad fuzzer work well together.
+
+For a routine that needs a mathematical proof, the optional [Zerolang and Z3 example](adapters/zerolang/README.md) covers a 44-byte SQLite page-size decoder. It uses a separate formal specification.
+
+[Contribute](CONTRIBUTING.md) · [Give feedback](https://github.com/s-sanjay/intent-engine/issues/new?template=feedback.yml) · [Rewrite guide](docs/rewrites.md) · [Security](SECURITY.md) · [Apache-2.0](LICENSE)

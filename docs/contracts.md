@@ -52,6 +52,36 @@ Each rule ID is unique within the contract. Each example needs a unique name, a 
 - Report HTML displays integers beyond JavaScript's safe range as decimal strings to preserve the digits. JSON and JSON Lines carry the original integer. Use an exact integer parser for large values.
 - Mutation tests change individual comparisons, swap arithmetic operators, or perturb a rule output. A surviving change gets one counterexample unless all declared inputs produce identical results. A gap, conflict or invalid calculation also distinguishes a change. These edits are a limited test of the examples. They cannot identify every missing requirement.
 
+## Compare a rewrite
+
+```sh
+intent verify intent.toml --old "python3 original.py" --new "node candidate.cjs"
+```
+
+Both programs receive the same JSON Lines batch in the same order. Intent checks old against new, old against the rule and new against the rule. If both programs make the same mistake the check still fails. A mismatch prints up to five inputs, the expected and actual values and replay commands. Use `--json` to get separate mismatch counts. The sample follows enumeration order. Use a fuzzer for shrinking failures beyond the declared cases.
+
+Each quoted command uses POSIX argument splitting. Shell expansion, pipes and redirection are disabled. The [adapter protocol](#compare-a-program) and timeout apply to each child separately. An error response or process failure stops verification. To compare expected application errors with a contract, map them to explicit scalar values in both adapters. The [SQLite experiment](../examples/sqlite-rewrite/README.md) also checks complete error objects independently.
+
+### Keep a decision across changes
+
+After reviewing the rule and its witnesses, take the full digest from `intent show`. An authorized reviewer can record a local decision with `intent approve`. Store the reviewed digest independently in a protected CI policy. Supply it with `--pin` on every run. After the original program retires the pinned rule still works on its own.
+
+```sh
+intent verify intent.toml --pin "${REVIEWED_DIGEST:?missing review digest}" --new "node candidate.cjs"
+```
+
+A different contract stops the run before either adapter starts. A missing or malformed digest fails this command. A matching digest binds the parsed contract, including intent, examples and domain. It cannot identify the reviewer. A matching pin still blocks unresolved questions and rules without witnesses. Run `challenge --strict` before recording any approval. Without a pin, `verify` requires both programs and reports outstanding warnings.
+
+Keep the checker, workflow, reference, adapter selection and digest outside the proposed edit. Require the job to pass before merging, restrict direct writes, and require independent review of the policy itself. Isolate candidate code from privileged services and credentials. A command running in a writable checkout cannot enforce these permissions. [See a working example and its limits](../examples/sqlite-rewrite/README.md).
+
+## Clarify two interpretations
+
+```sh
+intent clarify first.toml second.toml
+```
+
+Write two readings over the same named inputs, independently when possible. Intent checks examples, mutates both drafts, and compares the resulting mappings. It prints disagreements and changes in coverage. Invalid rules need fixing before comparison. A disagreement, failed check or surviving mutation exits 1. A clean result establishes agreement only on the shared finite domain. The command never calls a model or chooses an interpretation for the owner.
+
 ## Compare a program
 
 ```sh
@@ -75,6 +105,8 @@ The result is `🙂`. This input contains a NUL before `z`. Use either `--input-
 
 | Command | Purpose |
 |---|---|
+| `intent verify ID --old "OLD" --new "NEW"` | Compare both programs and the rule on the same inputs |
+| `intent clarify a.toml b.toml` | Challenge both readings and show the inputs where they disagree |
 | `intent check --json` | Validate all contracts and emit structured evidence |
 | `intent challenge --strict --html report.html` | Test examples against mutations and fail on warnings |
 | `intent show ID` | Read rules, scope, examples, source and full digest |

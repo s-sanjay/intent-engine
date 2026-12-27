@@ -1,0 +1,54 @@
+schema = 1
+id = "sqlite.start"
+title = "Does position zero consume one character of the requested length?"
+intent = "Keep SQLite's start position semantics. Zero consumes one position before the first character. One starts at the first character. Minus one starts at the last."
+source = "SELECT substr('abc', start, length) in SQLite 3.53.1"
+scope = "Only the text abc, starts -1, 0, 1 and lengths 1 through 4. Compare the exact returned text."
+
+[domain]
+text = ["abc"]
+start = [-1, 0, 1]
+length = [1, 2, 3, 4]
+
+[[rules]]
+id = "Last"
+description = "Minus one starts at the last character."
+when = "start == -1"
+expect = "'c'"
+
+[[rules]]
+id = "Zero"
+description = "One requested position is spent before the string."
+when = "start == 0"
+expect = "'' if length == 1 else 'a' if length == 2 else 'ab' if length == 3 else 'abc'"
+
+[[rules]]
+id = "First"
+description = "Starting at one includes the first character."
+when = "otherwise"
+expect = "'a' if length == 1 else 'ab' if length == 2 else 'abc'"
+
+[[examples]]
+name = "Last character"
+input = { text = "abc", start = -1, length = 1 }
+expected = "c"
+
+[[examples]]
+name = "Zero consumes the only position"
+input = { text = "abc", start = 0, length = 1 }
+expected = ""
+
+[[examples]]
+name = "Zero with room for two characters"
+input = { text = "abc", start = 0, length = 3 }
+expected = "ab"
+
+[[examples]]
+name = "One includes the first character"
+input = { text = "abc", start = 1, length = 1 }
+expected = "a"
+
+[[examples]]
+name = "Two characters from the first position"
+input = { text = "abc", start = 1, length = 2 }
+expected = "ab"

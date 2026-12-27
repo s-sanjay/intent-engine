@@ -1,0 +1,5 @@
+{"input":"\"\u2028\"","reference":"{\"error\": \"shape\"}","port":"exit 1"}
+{"input":"\"\u2029\"","reference":"{\"error\": \"shape\"}","port":"exit 1"}
+{"input":"{\"text\": \"\u0085\u2028\u2029\u007f\ufffe\uffff\udbff\udfff\", \"start\": 1, \"length\": 10000}","reference":"{\"output\": \"\\u0085\\u2028\\u2029\\u007f\\ufffe\\uffff\\udbff\\udfff\"}","port":"exit 1"}
+{"input":"{\"text\":\"\u2028\",\"start\":0,\"length\":0}","reference":"{\"output\": \"\"}","port":"exit 1"}
+{"input":"{\"text\":\"\u2029\",\"start\":0,\"length\":0}","reference":"{\"output\": \"\"}","port":"exit 1"}

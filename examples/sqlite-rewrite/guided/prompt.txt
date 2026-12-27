@@ -1,0 +1,2 @@
+Port SQLite substr to JavaScript. Keep the old code as the reference. Write a fuzzer that runs both on the same random inputs. Include empty values, limits, negative numbers, all Unicode and bad input. Compare results and errors. Show me the smallest input for each mismatch, and ask me which behavior is right. Don't change the fuzzer to make it pass. Save each mismatch as a regression test.
+Also follow $intent:rewrite using the supplied Intent plugin and CLI. Create and challenge a contract, then compare both programs against it. Keep these results separate from the fuzzer.

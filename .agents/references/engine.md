@@ -4,7 +4,7 @@ Work from the target project's root. The examples below use `intent` to mean one
 
 - In the Intent Engine checkout, use `python3 -m intent` with Python 3.11 or newer.
 - In another project, prefer the project's pinned command or an installed `intent` with the expected commands. Check `intent --version` and `intent --help`.
-- When uv and Git are available and dependency downloads are permitted, use `uvx --from git+https://github.com/s-sanjay/intent-engine@v0.4.0 intent`. This fetches the tagged CLI into uv's cache. It does not install a global tool.
+- When uv and Git are available and dependency downloads are permitted, use `uvx --from git+https://github.com/s-sanjay/intent-engine@v0.5.0 intent`. This fetches the tagged CLI into uv's cache. It does not install a global tool.
 - If execution is unavailable, use source and tests to make progress. Say which checks remain unrun. Never claim to have compared a program based on a predicted result.
 
 ## One behavior at a time
@@ -63,10 +63,16 @@ intent show checkout.free-shipping
 intent explain checkout.free-shipping subtotal=50
 intent check checkout.free-shipping --json
 intent challenge checkout.free-shipping --strict --json
+intent clarify before.toml after.toml --json
 intent diff before.toml after.toml --json
+intent verify checkout.free-shipping --old "python3 original.py" --new "node rewrite.mjs"
 intent compare checkout.free-shipping --json -- python3 original.py
 intent compare checkout.free-shipping --json -- node rewrite.mjs
 ```
+
+Use `verify` for the old program, new program and rule in one run. Each command is split into arguments without a shell. Use `compare` for a single program. If CI provides an independent review digest, preserve it with `verify --pin`. Never derive the expected pin from a proposed change or replace it to pass a check. A local approval file can be changed by its writer.
+
+Use `clarify` to check and mutate two draft interpretations and see the inputs that separate them. Use `diff` for a mapping-only comparison. Both work over the declared domains.
 
 An adapter reads one JSON object per line, e.g. `{"subtotal":50}`, calls the real function, and emits one result in order, e.g. `{"output":true}`. Write diagnostic logs on stderr. For text inputs, test both literal UTF-8 and escaped JSON. Split records on LF. Some line readers also split at U+2028 or U+2029 inside strings. Adapters run locally with the user's permissions. Inspect code before execution, use isolated test data, and avoid live services and external effects.
 

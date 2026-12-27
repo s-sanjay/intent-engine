@@ -1,4 +1,4 @@
-"""Terminal UI for Intent. Only an explicit compare command launches another program."""
+"""Terminal UI for Intent. Only compare and verify launch programs."""
 import argparse
 import difflib
 import json
@@ -11,6 +11,7 @@ import sys
 from . import __version__, demo
 from .adapter import unique_keys
 from .core import Contract, ID, require
+from .verify import verify
 from .review import approve, diff, inspect, write_report, compare_adapter
 
 
@@ -45,6 +46,13 @@ def parser():
     p = command("compare", "compare a trusted local adapter over all inputs")
     p.usage = "intent compare TARGET [--json] [--timeout SECONDS] -- PROGRAM [ARGS ...]"
     p.add_argument("--timeout", type=float, default=15)
+    p = command("verify", "run the old and new programs on the same inputs and check the rule")
+    p.add_argument("--old", metavar="COMMAND", help="reference command, optional with --pin")
+    p.add_argument("--new", metavar="COMMAND", required=True, help="candidate command")
+    p.add_argument("--pin", metavar="DIGEST", help="expected full digest from outside the proposed change")
+    p.add_argument("--timeout", type=float, default=15, help="seconds per program")
+    p = command("clarify", "challenge two interpretations and show inputs that distinguish them")
+    p.add_argument("other", help="second contract ID or TOML path")
     p = command("diff", "compare the input domains and outputs of two specifications")
     p.add_argument("other", help="second contract or path")
     p = command("approve", "record a named human review against the full digest")
@@ -236,6 +244,57 @@ def compare(c, args, command):
     return int(bool(failures))
 
 
+def verify_programs(c, args):
+    new = shlex.split(args.new)
+    old = shlex.split(args.old) if args.old is not None else None
+    require(new and (old is None or old), "program commands cannot be empty")
+    result = verify(c, new, old=old, pin=args.pin, timeout=args.timeout)
+    if args.json:
+        print(js(result))
+    else:
+        status = "PASS" if result["ok"] else "BLOCKED"
+        print(f"{status}  {c.id}   {'pinned' if args.pin is not None else 'unpinned'}")
+        if not result["ran"]:
+            print(f"  {result['error']} No programs ran.")
+            if args.pin is not None and args.pin != c.digest:
+                print(f"  Expected {args.pin}\n  Received {c.digest}")
+        else:
+            for warning in result["warnings"]:
+                print(f"  Warning: {warning}")
+            for pair, count in result["mismatches"].items():
+                print(f"  {pair.replace('_', ' '):<14}  {c.size - count:,}/{c.size:,} matched")
+            for case in result["examples"]:
+                prev = f"old {js(case['old'])}   " if "old" in case else ""
+                print(f"  {js(case['input'])}   {prev}new {js(case['new'])}   rule {js(case['expected'])}")
+                print("  ", replay(replay_target(c, args.target), case["input"]))
+    return int(not result["ok"])
+
+
+def clarify(left, args):
+    right = one(args.other)
+    checks = [inspect(c, mutations=True, strict=True) for c in (left, right)]
+    delta = None if any(r["errors"] for r in checks) else diff(left, right)
+    ok = all(r["ok"] for r in checks) and delta is not None and delta["ok"]
+    if args.json:
+        print(js({"ok": ok, "checks": checks, "difference": delta}))
+    else:
+        for c, r, target in zip((left, right), checks, (args.target, args.other)):
+            details(r, replay_target(c, target))
+        if delta is None:
+            print("Fix the invalid rule before comparing interpretations.")
+        elif delta["ok"]:
+            print("Both readings agree on the declared inputs.")
+        else:
+            print(f"Two readings differ. {delta['changed']} changed, "
+                  f"{delta['added']} added, {delta['removed']} removed.")
+            for case in delta["examples"]:
+                a = "outside domain" if case["kind"] == "added" else js(case["before"])
+                b = "outside domain" if case["kind"] == "removed" else js(case["after"])
+                print(f"  {js(case['input'])}   A → {a}   B → {b}")
+            print("Which behavior should callers get? Check the source before deciding.")
+    return int(not ok)
+
+
 def execute(args, command):
     if args.action == "demo":
         return demo.run(args.project)
@@ -254,6 +313,10 @@ def execute(args, command):
                 print(f"{item['id']:<27} {item['title']}  ·  {item['path']}")
         return 0
     c = one(args.target)
+    if args.action == "verify":
+        return verify_programs(c, args)
+    if args.action == "clarify":
+        return clarify(c, args)
     if args.action == "show":
         r = inspect(c)
         print(js(r)) if args.json else details(r, replay_target(c, args.target), verbose=True)
@@ -308,7 +371,7 @@ def main(argv=None):
         print(f"Intent {__version__}  ·  Use Intent to")
         print("  Understand a rule    intent list  /  intent explain ID name=value")
         print("  Encode behavior      intent init project.rule")
-        print("  Check a rewrite      intent compare ID -- PROGRAM")
+        print("  Check a rewrite      intent verify ID --old 'OLD' --new 'NEW'")
         print("  Review a change      intent diff before.toml after.toml")
         print("\nRun intent --help for all commands.")
         return 0
