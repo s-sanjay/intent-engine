@@ -3,7 +3,7 @@
   <img src="docs/brand/intent.svg" width="340" alt="Intent">
 </picture>
 
-**Give Codex a rule to check when it changes your code.** Intent turns a requirement into an executable contract and shows the exact input where a rewrite behaves differently.
+**Give Codex a rule to check when it changes your code.** You or Codex write the requirement as an executable contract. Intent shows the exact input where a rewrite behaves differently.
 
 ## Use Intent to
 
@@ -23,18 +23,34 @@ codex plugin add intent@intent-engine
 
 Open Codex in your project. Type `$` and choose an Intent skill. The plugin can use [uv](https://docs.astral.sh/uv/) and Git to run checks on demand. [Setup and first prompts](docs/codex.md)
 
-## What does Intent catch?
+## How it works
 
-The policy says **orders of $50 or more ship free**. A JavaScript port changes one character.
+The [policy](examples/shipping/policy.md) says **orders of $50 or more ship free**. A JavaScript rewrite drops one character.
 
 ```diff
 - subtotal >= 50
 + subtotal > 50
 ```
 
-The port agrees on 100 out of 101 whole-dollar subtotals. **The one miss charges shipping on a $50 order.** Restore `>=` and all 101 checks pass.
+Tests at $49 and $51 pass either way. **Intent can find the missing $50 case before you run the rewrite.**
 
-[Run the Python → JavaScript example](examples/shipping/README.md) · [Read the contract](examples/shipping/intent.toml) · [Explore 50 more examples](docs/examples.md)
+| Technique | What happens in checkout |
+|---|---|
+| **Boundary testing** | Use the policy to decide what should happen just below, at, and above $50. |
+| **Exhaustive checking** | `intent check` evaluates all 101 whole-dollar subtotals from $0 through $100 and flags missing or conflicting rules. |
+| **Mutation testing** | `intent challenge` temporarily changes `>=` to `>`. If your examples miss the change, it finds a counterexample where the rules disagree. |
+| **Differential testing** | `intent compare` checks each program against the same contract. Python matches 101/101. The JavaScript port matches 100/101 and charges shipping at $50. |
+
+[See how Intent finds the missing case](examples/shipping/README.md#find-a-missing-example) · [Run the rewrite](examples/shipping/README.md#check-the-rewrite) · [Explore 50 more examples](docs/examples.md)
+
+<details>
+<summary>How do I review a rule change?</summary>
+
+Use `intent explain` to see which rule decided a case. Use `intent diff` to compare two contracts and see which inputs were added, removed, or now get a different answer.
+
+A [human approval](docs/contracts.md#review-and-automation) records a fingerprint of the contract. Editing its intent, examples, or rules makes that approval stale, even if the outputs stay the same. Review changes to external policy documents separately.
+
+</details>
 
 ## Use the CLI directly
 
@@ -58,6 +74,6 @@ The optional walkthrough compares two small Python implementations against a bun
 
 ### What does a pass mean?
 
-The implementation matched the rule on the inputs you chose. You still decide whether the rule captures your intent. The [reference comparisons](docs/upstream.md) cover 71,007 inputs across 50 contracts, all pending human review. A separate [formal proof](adapters/zerolang/README.md) covers one SQLite decoder.
+A passing comparison means the implementation matched the rule on the inputs you chose. You still decide whether the rule captures your intent. The [reference comparisons](docs/upstream.md) cover 71,007 inputs across 50 contracts, all pending human review. A separate [formal proof with Zerolang and Z3](adapters/zerolang/README.md) covers one SQLite decoder.
 
 [Contribute](CONTRIBUTING.md) · [Give feedback](https://github.com/s-sanjay/intent-engine/issues/new?template=feedback.yml) · [Contract syntax](docs/contracts.md) · [Rewrite guide](docs/rewrites.md) · [Security](SECURITY.md) · [Apache-2.0](LICENSE)
