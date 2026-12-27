@@ -15,11 +15,11 @@ def fetch(repo, path, dest):
         dest.write_bytes(r.read())
 
 
-def catalog(name):
+def catalog(name, category='path'):
     directory = ROOT / name
     for p in ("tests/public.json", "spec.json", "contract.json", "intent.md",
               f"src/x86_64/{name}.hex", "proof/x86_64/proof.json"):
-        fetch(ZERO, f"catalog/path/{name}@0.0.0/{p}", directory / p)
+        fetch(ZERO, f"catalog/{category}/{name}@0.0.0/{p}", directory / p)
     return directory
 
 
@@ -71,7 +71,7 @@ def review(d, *args, expect, refused=False):
         if proc.returncode != 2 or receipt.get("verdict") != "REFUTED" or (out / "report.json").exists():
             raise RuntimeError("expected a refutation before intent review")
         return
-    if proc.returncode != expect:
+    if proc.returncode not in ((0, 1) if expect is None else (expect,)):
         raise RuntimeError(f"expected status {expect}, got {proc.returncode} for {d}")
     return json.loads((out / "report.json").read_text())
 
@@ -111,6 +111,21 @@ def replay():
         review(d, "--hex", d / (name + ".hex"), "--spec", d / "260101.spec.json",
                "--target", "wasm32", "--func", "sample", "--cases", fixture,
                expect=0, refused=name == "three-shift")
+
+    # Additional catalog families selected by file layout, before reading results.
+    failed = []
+    for category, routines in {
+        "str": ("ascii_is_ident", "ascii_trim_left", "ascii_trim_right"),
+        "time": ("is_leap_year", "rfc3339_date_valid"),
+    }.items():
+        for name in routines:
+            d = catalog(name, category)
+            try:
+                review(d, d, expect=None)
+            except (RuntimeError, OSError) as exc:
+                failed.append((name, str(exc)))
+    if failed:
+        raise RuntimeError(f"Unassessed bundles: {failed}")
 
 
 if __name__ == "__main__":
