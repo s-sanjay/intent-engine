@@ -25,11 +25,27 @@ jobs:
           unzip -q z3.zip '*/bin/z3'
           install -m 755 z3-*/bin/z3 z3
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Check input handling
+        run: python3 -m unittest discover -s zerolang -v
       - name: Replay native proofs
         run: |
           zero --version
           z3 --version
           python3 zerolang/replay.py
+      - name: Verify uv installation and optional shell command
+        run: |
+          python3 -m venv "$RUNNER_TEMP/installer"
+          "$RUNNER_TEMP/installer/bin/pip" install uv==0.9.5
+          export UV_TOOL_BIN_DIR="$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/installer/bin/uv" tool install ./zerolang
+          export PATH="$UV_TOOL_BIN_DIR:$PATH"
+          source zerolang/intent.sh
+          zero --version
+          zero intent check evidence/is_leap_year
+          status=0
+          zero intent check evidence/ext_off --json > "$RUNNER_TEMP/report.json" || status=$?
+          test "$status" = 1
+          jq -e '.findings == 5 and .constant_alternatives == [-1]' "$RUNNER_TEMP/report.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

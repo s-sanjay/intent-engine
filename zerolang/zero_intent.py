@@ -84,8 +84,8 @@ def example(row, catalog, contract):
         v = row["params"][name]
         if p["kind"] == "int":
             n = number(v)
-            require(-(1 << (p["width"] - 1)) <= n < (1 << p["width"]) and
-                    (p["signed"] or n >= 0), "input does not fit ABI")
+            bound = 1 << (p["width"] - int(p["signed"]))
+            require((-bound if p["signed"] else 0) <= n < bound, "input does not fit ABI")
             inputs[name] = bits(n, p["width"])
         else:
             require(p["kind"] == "ptr" and p["access"] == "read" and pointers == 0,
@@ -220,6 +220,12 @@ def check(args, out):
     require(args.spec and args.hex, "provide a catalog bundle or --spec and --hex")
     require(1 <= args.limit <= 256, "--limit must be between 1 and 256")
     require(bool(args.offset) == bool(args.length), "use --offset and --length together")
+    files = {k: getattr(args, k) for k in ("spec", "contract", "hints", "hex", "cases")}
+
+    def hashes():
+        return {k: hashlib.sha256(p.read_bytes()).hexdigest() for k, p in files.items() if p}
+
+    before = hashes()
     spec = read(args.spec)
     require(spec.get("schema") == "zerolang-spec-v1", "expected zerolang-spec-v1")
     contract = read(args.contract) if args.contract else None
@@ -232,11 +238,6 @@ def check(args, out):
         if getattr(args, field):
             code.extend(["--" + field, getattr(args, field)])
 
-    files = {k: getattr(args, k) for k in ("spec", "contract", "hints", "hex", "cases")}
-    def hashes():
-        return {k: hashlib.sha256(p.read_bytes()).hexdigest() for k, p in files.items() if p}
-
-    before = hashes()
     save(out / "inputs.json", before)
     proof = invoke("prove", *flags, *code, "--solver", "z3", "--no-cache")
     save(out / "receipt.json", proof)
@@ -256,10 +257,13 @@ def check(args, out):
     results = evaluate(flags, out, rows, key, width, automatic)
     require(hashes() == before, "inputs changed during the check")
     findings = sum(r["status"] != "NO_WITNESS" for r in results)
+    constants = set.intersection(*(set(r["accepted"]) for r in results))
+    surprising = [v for v in sorted(constants) if any(r["expected"] != v for r in results)]
     report = {"proof": proof["verdict"], "target": target,
               "spec_sha256": proof["spec_sha256"], "code_sha256": proof["code_sha256"],
               "basis": "ceil-division hypothesis" if automatic else "examples",
-              "findings": findings, "cases": results}
+              "findings": findings, "cases": results,
+              "constant_alternatives": [] if automatic else surprising}
     save(out / "report.json", report)
     return report
 
@@ -269,6 +273,8 @@ def describe(report):
     n = report["findings"]
     print(f"zero prove  {report['proof']}  ({report['target']})")
     print(f"intent      {n}/{len(rows)} flagged  ({report['basis']})")
+    for value in report["constant_alternatives"]:
+        print(f"  Returning {value} every time satisfies the spec on all {len(rows)} examples.")
     for row in rows:
         if row["status"] == "NO_WITNESS":
             continue
