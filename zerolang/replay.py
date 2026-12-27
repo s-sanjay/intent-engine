@@ -23,10 +23,9 @@ def catalog(name):
     return directory
 
 
-def pages():
+def leaf(name):
     # Mirror pack_single_leaf in scripts/verify-leaves.py. These sections
     # and all their lengths fit single-byte unsigned LEB128.
-    name = "leaf_pages_for_bytes"
     directory = ROOT / name
     fetch(ZILCH, f"specs/{name}.spec.json", directory / "spec.json")
     source = directory / "body.hex"
@@ -48,24 +47,71 @@ def pages():
     module = bytes.fromhex("0061736d01000000")
     for kind, data in sections.items():
         module += bytes([kind]) + sized(data)
+    if name == "leaf_pages_for_bytes":
+        if body.hex() != "00200041ffff036a4110760b":
+            raise RuntimeError("unexpected body for runtime cross-check")
+        (directory / "module.wasm").write_bytes(module)
     (directory / "module.hex").write_text(module.hex())
     return directory
 
 
-def prove(d, *args):
-    cmd = ["zero", "--experimental=prove", "prove", "--no-cache", "--solver", "z3",
-           "--spec", "spec.json", *args]
-    p = subprocess.run(cmd, cwd=d, capture_output=True, text=True, timeout=90)
-    (d / "proof.json").write_text(p.stdout)
-    print(d, p.returncode, p.stdout[:400], p.stderr[:400], flush=True)
-    result = json.loads(p.stdout)
-    if p.returncode or not result.get("ok") or result.get("verdict") != "PROVED":
-        raise RuntimeError(f"Proof failed for {d}")
+REALITY = "kvnloo/reality-lab/e51194e9137f10033b1d0b75af396cb59188a515"
+
+
+def review(d, *args, expect, refused=False):
+    out = d / "audit"
+    cmd = [Path(__file__).with_name("zero-intent").resolve(), "check",
+           *args, "--evidence", out]
+    print("Checking", d, flush=True)
+    proc = subprocess.run(cmd, timeout=260)
+    receipt = json.loads((out / "receipt.json").read_text())
+    print(d.name, receipt.get("verdict"), receipt.get("solver"),
+          receipt.get("spec_sha256"), flush=True)
+    if refused:
+        if proc.returncode != 2 or receipt.get("verdict") != "REFUTED" or (out / "report.json").exists():
+            raise RuntimeError("expected a refutation before intent review")
+        return
+    if proc.returncode != expect:
+        raise RuntimeError(f"expected status {expect}, got {proc.returncode} for {d}")
+    return json.loads((out / "report.json").read_text())
+
+
+def cases(d, param, result, pairs):
+    path = d / "cases.json"
+    path.write_text(json.dumps({"cases": [
+        {"name": str(x), "inputs": {param: x}, "expected": {result: y}}
+        for x, y in pairs]}, indent=2))
+    return path
+
+
+def replay():
+    ROOT.mkdir(exist_ok=False)
+    (ROOT / "sources.json").write_text(json.dumps([ZERO, ZILCH, REALITY], indent=2))
+    for name in ("ext_off", "dirname_len", "basename_off", "has_dotdot"):
+        d = catalog(name)
+        review(d, d, expect=1)
+
+    for name in ("leaf_pages_for_bytes", "leaf_is_digit"):
+        d = leaf(name)
+        flags = ["--hex", d / "module.hex", "--spec", d / "spec.json",
+                 "--target", "wasm32", "--func", name]
+        if name == "leaf_pages_for_bytes":
+            review(d, *flags, expect=1)
+            subprocess.run(["node", Path(__file__).with_name("pages.mjs"), d], check=True)
+        else:
+            pairs = [(i, int(48 <= i <= 57)) for i in range(256)]
+            review(d, *flags, "--cases", cases(d, "c", "r", pairs), expect=0)
+
+    # Same published arithmetic spec for both. Examples from test-coverage.mjs.
+    for name in ("multiply", "three-shift"):
+        d = ROOT / name
+        for p in (name + ".hex", "260101.spec.json"):
+            fetch(REALITY, "experiments/pixel-rounding/" + p, d / p)
+        fixture = cases(d, "sum", "rounded", [(0, 0), (260100, 1020), (130943, 514)])
+        review(d, "--hex", d / (name + ".hex"), "--spec", d / "260101.spec.json",
+               "--target", "wasm32", "--func", "sample", "--cases", fixture,
+               expect=0, refused=name == "three-shift")
 
 
 if __name__ == "__main__":
-    prove(pages(), "--target", "wasm32", "--func", "leaf_pages_for_bytes",
-          "--hex", "module.hex")
-    for routine in ("ext_off", "dirname_len", "basename_off", "is_abs"):
-        prove(catalog(routine), "--target", "linux-x86_64", "--contract", "contract.json",
-              "--hex", f"src/x86_64/{routine}.hex", "--hints", "proof/x86_64/proof.json")
+    replay()
