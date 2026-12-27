@@ -20,6 +20,8 @@ intent      5/10 flagged  (examples)
 
 [Install with uv](zerolang/README.md#install) · [Read the field report](zerolang/FINDINGS.md) · [See the native proofs](https://github.com/s-sanjay/intent-engine/actions/workflows/zerolang.yml?query=branch%3Azerolang%2Fintent)
 
+In Codex, try [`$intent:zero-intent`](docs/codex.md#review-a-proved-zerolang-spec) with an existing catalog bundle.
+
 This branch previews the Zerolang extension. The [standalone tool](https://github.com/s-sanjay/intent-engine/tree/v0.5.0) remains available.
 
 <details>

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review a Zerolang proof"
+  short_description: "Find other answers a proved spec permits"
+  default_prompt: "Use $intent:zero-intent to check the original Zero bundle against its own examples and explain any conflicting answers."

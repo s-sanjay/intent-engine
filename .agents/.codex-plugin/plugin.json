@@ -1,7 +1,7 @@
 {
   "name": "intent",
   "version": "0.5.0",
-  "description": "Understand code, encode a behavior, check a rewrite or review a change against an executable contract.",
+  "description": "Check a proved Zero spec against real examples, understand code, encode behavior and review rewrites.",
   "author": {"name": "Intent Engine contributors"},
   "homepage": "https://github.com/s-sanjay/intent-engine",
   "repository": "https://github.com/s-sanjay/intent-engine",
@@ -17,7 +17,7 @@
     "composerIcon": "./assets/icon.svg",
     "logo": "./assets/icon.svg",
     "defaultPrompt": [
-      "Use $intent:understand to explain a decision in my code with boundary examples.",
+      "Use $intent:zero-intent to check a proved Zerolang spec against its existing examples.",
       "Use $intent:encode to turn a requirement into an executable contract.",
       "Use $intent:rewrite to port a function and check the result against the original."
     ]

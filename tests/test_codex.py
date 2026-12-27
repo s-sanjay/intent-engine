@@ -13,7 +13,7 @@ from intent import __version__
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / ".agents"
-TASKS = {"understand", "encode", "rewrite", "review"}
+TASKS = {"understand", "encode", "rewrite", "review", "zero-intent"}
 
 
 def read(path):

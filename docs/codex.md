@@ -1,10 +1,20 @@
 # Use Intent in Codex
 
+## Review a proved Zerolang spec
+
+Open the `zerolang/intent` branch at the repository root. Follow the [Zero setup](../zerolang/README.md#install). For another project, install the branch preview with `codex plugin marketplace add s-sanjay/intent-engine --ref zerolang/intent` and `codex plugin add intent@intent-engine` in a fresh profile. The installed skill needs the separate `zero-intent` command on PATH.
+
+> $intent:zero-intent Check my existing bundle with its own public cases. Show one input where Zero accepts two different answers. Leave the code and spec untouched.
+
+The v0.5.0 tag below contains the original four skills. The new review skill is on this preview branch.
+
+## Standalone Intent
+
 Start with one decision your users can observe. For example, a customer expects an order of exactly $50 to qualify for free shipping. Read the [policy](../examples/shipping/policy.md), trace the [code](../examples/shipping/original.py), or check the [port](../examples/shipping/rewrite.mjs).
 
 ## Set up
 
-**In a clone of this repository**, open Codex at the project root. Codex can discover the four [repository skills](../.agents/skills) directly. With Python 3.11+ you can run the checks from source. The JavaScript example also needs Node.js.
+**In a clone of this repository**, open Codex at the project root. Codex can discover the [repository skills](../.agents/skills) directly. With Python 3.11+ you can run the checks from source. The JavaScript example also needs Node.js.
 
 **In your own project**, install the plugin using a Codex CLI with `codex plugin marketplace add` and `codex plugin add` support.
 

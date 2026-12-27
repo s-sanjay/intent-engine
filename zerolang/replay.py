@@ -3,6 +3,9 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import time
+from http.client import IncompleteRead
+from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 ZERO = "vercel-labs/zerolang/7972e54f2991707bd0208eb3491b60b7089c4100"
@@ -12,8 +15,20 @@ ROOT = Path("evidence")
 
 def fetch(repo, path, dest):
     dest.parent.mkdir(parents=True, exist_ok=True)
-    with urlopen(f"https://raw.githubusercontent.com/{repo}/{path}", timeout=30) as r:
-        dest.write_bytes(r.read())
+    url = f"https://raw.githubusercontent.com/{repo}/{path}"
+    for attempt in range(5):
+        try:
+            with urlopen(url, timeout=30) as response:
+                content = response.read()
+            break
+        except (URLError, TimeoutError, IncompleteRead, ConnectionError) as exc:
+            if isinstance(exc, HTTPError) and exc.code not in (408, 429, 500, 502, 503, 504):
+                raise
+            if attempt == 4:
+                raise
+            print(f"Retrying {path} after {exc}", flush=True)
+            time.sleep(2 ** attempt)
+    dest.write_bytes(content)
 
 
 def catalog(name, category='path'):
