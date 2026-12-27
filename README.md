@@ -3,6 +3,29 @@
   <img src="docs/brand/intent.svg" width="340" alt="Intent">
 </picture>
 
+# What did Zero actually prove?
+
+Zero proved a file extension routine. For `a.tar.gz`, its public test expects offset `5`.
+**The proved spec also accepts “no extension.”**
+
+[Zero Intent](zerolang/) checks the project's own examples against the proved spec.
+It shows which other answers Zero would accept for the same input.
+
+```text
+$ zero intent check catalog/path/ext_off@0.0.0
+zero prove  PROVED  (linux-x86_64)
+intent      5/10 flagged  (examples)
+  Returning -1 every time satisfies the spec on all 10 examples.
+```
+
+[Install with uv](zerolang/README.md#install) · [Read the field report](zerolang/FINDINGS.md) · [See the native proofs](https://github.com/s-sanjay/intent-engine/actions/workflows/zerolang.yml?query=branch%3Azerolang%2Fintent)
+
+This branch previews the Zerolang extension. The [standalone tool](https://github.com/s-sanjay/intent-engine/tree/v0.5.0) remains available.
+
+<details>
+<summary>Standalone Intent v0.5.0 guide</summary>
+
+
 **Keep the behavior you reviewed, even after the original code is gone.**
 
 Intent is a small, standalone checker with prompts for coding agents. Use any model, or write the rule yourself. Run the same check on every change without calling a model.
@@ -100,3 +123,5 @@ The programs agreed with the rule on the specified inputs. People still need to 
 For a routine that needs a mathematical proof, the optional [Zerolang and Z3 example](adapters/zerolang/README.md) covers a 44-byte SQLite page-size decoder. It uses a separate formal specification.
 
 [Contribute](CONTRIBUTING.md) · [Give feedback](https://github.com/s-sanjay/intent-engine/issues/new?template=feedback.yml) · [Rewrite guide](docs/rewrites.md) · [Security](SECURITY.md) · [Apache-2.0](LICENSE)
+
+</details>
