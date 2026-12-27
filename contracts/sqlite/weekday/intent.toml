@@ -1,0 +1,41 @@
+schema = 1
+id = "sqlite.weekday"
+title = "Advance a date to a weekday"
+source = "https://sqlite.org/lang_datefunc.html#modifiers"
+intent = "Return the January day number of the first target weekday on or after a supplied date. SQLite numbers Sunday zero and Saturday six."
+scope = "Start on Monday, January 1, 2024 plus the given days. Even the latest possible result lies in January. No time zone conversion occurs."
+
+[domain]
+days = { min = 0, max = 24 }
+target = { min = 0, max = 6 }
+
+[[rules]]
+id = "R1"
+description = "Add the forward distance modulo seven, including a distance of zero."
+when = "True"
+expect = "1 + days + (target - (days + 1)) % 7"
+
+[[examples]]
+name = "Monday stays on Monday"
+input = { days = 0, target = 1 }
+expected = 1
+
+[[examples]]
+name = "Monday to Sunday"
+input = { days = 0, target = 0 }
+expected = 7
+
+[[examples]]
+name = "Sunday stays on Sunday"
+input = { days = 6, target = 0 }
+expected = 7
+
+[[examples]]
+name = "Sunday advances to Monday"
+input = { days = 6, target = 1 }
+expected = 8
+
+[[examples]]
+name = "Late in the month"
+input = { days = 24, target = 3 }
+expected = 31

@@ -1,0 +1,58 @@
+schema = 1
+id = "sqlite.text-length"
+title = "Count text code points up to the first NUL"
+source = "https://sqlite.org/lang_corefunc.html#length"
+intent = "Compute length() for a UTF-8 prefix followed by an optional zero code point and a fixed two-code-point suffix."
+scope = "The suffix is 🌍! and cut inserts U+0000 before it. The decomposed accent is an e followed by U+0301. Inputs are TEXT, never BLOB."
+
+[domain]
+prefix = ["", "A", "é", "🚀", "é", "東京"]
+cut = [false, true]
+
+[[rules]]
+id = "R1"
+description = "The empty prefix leaves only a possible suffix."
+when = "prefix == \"\""
+expect = "0 if cut else 2"
+
+[[rules]]
+id = "R2"
+description = "The decomposed accent and the Japanese word each have two code points."
+when = "prefix == 'é' or prefix == '東京'"
+expect = "2 if cut else 4"
+
+[[rules]]
+id = "R3"
+description = "The other prefixes are single code points regardless of byte length."
+when = "otherwise"
+expect = "1 if cut else 3"
+
+[[examples]]
+name = "A NUL at the beginning"
+input = { prefix = "", cut = true }
+expected = 0
+
+[[examples]]
+name = "Just the suffix"
+input = { prefix = "", cut = false }
+expected = 2
+
+[[examples]]
+name = "Two code points in the decomposed accent"
+input = { prefix = "é", cut = true }
+expected = 2
+
+[[examples]]
+name = "One code point in the precomposed accent"
+input = { prefix = "é", cut = true }
+expected = 1
+
+[[examples]]
+name = "An emoji plus the suffix"
+input = { prefix = "🚀", cut = false }
+expected = 3
+
+[[examples]]
+name = "Two Japanese characters plus the suffix"
+input = { prefix = "東京", cut = false }
+expected = 4

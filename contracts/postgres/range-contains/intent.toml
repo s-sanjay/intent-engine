@@ -1,0 +1,58 @@
+schema = 1
+id = "postgres.range-contains"
+title = "Test membership at open and closed integer range endpoints"
+source = "https://www.postgresql.org/docs/17/functions-range.html#RANGE-OPERATORS-TABLE"
+intent = "Apply the range containment operator to an int4range from 2 to 5. Each bracket independently controls whether its endpoint belongs."
+scope = "All four combinations of inclusive and exclusive finite endpoints. No empty or unbounded ranges."
+
+[domain]
+value = { min = 1, max = 6 }
+bounds = ["[]", "[)", "(]", "()"]
+
+[[rules]]
+id = "R1"
+description = "At the lower edge inspect the left bracket."
+when = "value == 2"
+expect = "bounds == '[]' or bounds == '[)'"
+
+[[rules]]
+id = "R2"
+description = "At the upper edge inspect the right bracket."
+when = "value == 5"
+expect = "bounds == '[]' or bounds == '(]'"
+
+[[rules]]
+id = "R3"
+description = "Away from the edges use strict interior membership."
+when = "otherwise"
+expect = "2 < value < 5"
+
+[[examples]]
+name = "Closed left"
+input = { value = 2, bounds = "[)" }
+expected = true
+
+[[examples]]
+name = "Open left"
+input = { value = 2, bounds = "(]" }
+expected = false
+
+[[examples]]
+name = "Closed right"
+input = { value = 5, bounds = "(]" }
+expected = true
+
+[[examples]]
+name = "Open right"
+input = { value = 5, bounds = "[)" }
+expected = false
+
+[[examples]]
+name = "Interior"
+input = { value = 4, bounds = "()" }
+expected = true
+
+[[examples]]
+name = "Outside"
+input = { value = 1, bounds = "[]" }
+expected = false

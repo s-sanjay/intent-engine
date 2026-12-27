@@ -1,0 +1,52 @@
+schema = 1
+id = "lucene.point-range"
+title = "Count Lucene integer points in an inclusive range"
+intent = "Count the documents whose price falls in the requested closed range. There is exactly one document for each whole-number price from zero through eight."
+source = "https://github.com/apache/lucene/blob/releases/lucene/9.10.0/lucene/core/src/java/org/apache/lucene/document/IntPoint.java#L195"
+scope = "Lucene 9.10.0 IntPoint.newRangeQuery searched over nine single-valued documents. The bounds can extend beyond the indexed prices or appear in descending order."
+
+[domain]
+lower = { min = -2, max = 10 }
+upper = { min = -2, max = 10 }
+
+[[rules]]
+id = "R1"
+description = "An inverted range or one outside every indexed price has no hits."
+when = "upper < lower or upper < 0 or lower > 8"
+expect = "0"
+
+[[rules]]
+id = "R2"
+description = "Count both endpoints after clipping the interval to the indexed prices."
+when = "otherwise"
+expect = "(8 if upper > 8 else upper) - (0 if lower < 0 else lower) + 1"
+
+[[examples]]
+name = "Point query"
+input = { lower = 3, upper = 3 }
+expected = 1
+
+[[examples]]
+name = "Left boundary alone"
+input = { lower = -2, upper = 0 }
+expected = 1
+
+[[examples]]
+name = "Right boundary alone"
+input = { lower = 8, upper = 10 }
+expected = 1
+
+[[examples]]
+name = "All documents"
+input = { lower = -2, upper = 10 }
+expected = 9
+
+[[examples]]
+name = "Inverted range"
+input = { lower = 6, upper = 4 }
+expected = 0
+
+[[examples]]
+name = "Entirely above the corpus"
+input = { lower = 9, upper = 10 }
+expected = 0

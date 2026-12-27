@@ -1,0 +1,58 @@
+schema = 1
+id = "postgres.int4-remainder"
+title = "Compute a signed integer remainder in PostgreSQL"
+intent = "Calculate the int4 remainder after division truncated toward zero. Any nonzero remainder has the sign of the dividend. Dividing the smallest int4 by minus one gives remainder zero."
+source = "https://github.com/postgres/postgres/blob/REL_17_0/src/backend/utils/adt/int.c#L1129-L1155"
+scope = "Local model of PostgreSQL 17.0 int4mod on selected signed 32-bit integers. The divisor is nonzero. SQL NULL and division-by-zero errors are outside this model. Intermediate arithmetic uses mathematical integers."
+
+[domain]
+dividend = [-2147483648, -2147483647, -8, -7, -3, -1, 0, 1, 3, 7, 8, 2147483646, 2147483647]
+divisor = [-2147483648, -8, -3, -2, -1, 1, 2, 3, 8, 2147483647]
+
+[[rules]]
+id = "R1"
+description = "Minus one divides every input exactly, including the minimum signed integer."
+when = "divisor == -1"
+expect = "0"
+
+[[rules]]
+id = "R2"
+description = "For negative dividends negate the remainder of the magnitudes."
+when = "divisor != -1 and dividend < 0"
+expect = "-((-dividend) % (-divisor if divisor < 0 else divisor))"
+
+[[rules]]
+id = "R3"
+description = "For zero or positive dividends use the magnitude of the divisor."
+when = "divisor != -1 and dividend >= 0"
+expect = "dividend % (-divisor if divisor < 0 else divisor)"
+
+[[examples]]
+name = "Minimum signed dividend and minus one"
+input = {dividend = -2147483648, divisor = -1}
+expected = 0
+
+[[examples]]
+name = "Negative dividend leaves a negative remainder"
+input = {dividend = -7, divisor = 3}
+expected = -1
+
+[[examples]]
+name = "Both inputs negative still give a negative remainder"
+input = {dividend = -7, divisor = -3}
+expected = -1
+
+[[examples]]
+name = "Negative divisor preserves a positive remainder"
+input = {dividend = 7, divisor = -3}
+expected = 1
+
+[[examples]]
+name = "Maximum dividend is smaller than the minimum divisor in magnitude"
+input = {dividend = 2147483647, divisor = -2147483648}
+expected = 2147483647
+
+[[examples]]
+name = "Zero divided by three"
+input = {dividend = 0, divisor = 3}
+expected = 0

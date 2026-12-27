@@ -1,0 +1,63 @@
+schema = 1
+id = "tantivy.english-stem"
+title = "Reduce inflected English words to stems"
+intent = "Apply the English stemmer once to each lower-case raw token."
+source = "https://github.com/quickwit-oss/tantivy/blob/0.22.0/src/tokenizer/stemmer.rs"
+scope = "Small vocabulary illustrating plural endings, doubled consonants and changes to terminal y."
+
+[domain]
+token = ["running", "runs", "run", "cats", "cat", "ponies", "pony's", "123"]
+
+[[rules]]
+id = "R1"
+description = "Collapse inflected forms of run."
+when = "token == 'running' or token == 'runs'"
+expect = "'run'"
+
+[[rules]]
+id = "R2"
+description = "Drop the plural ending."
+when = "token == 'cats'"
+expect = "'cat'"
+
+[[rules]]
+id = "R3"
+description = "Normalize the ending of pony."
+when = "token == 'ponies' or token == \"pony's\""
+expect = "'poni'"
+
+[[rules]]
+id = "R4"
+description = "Preserve the other sampled terms."
+when = "otherwise"
+expect = "token"
+
+[[examples]]
+name = "Doubled consonant"
+input = { token = "running" }
+expected = "run"
+
+[[examples]]
+name = "Third person"
+input = { token = "runs" }
+expected = "run"
+
+[[examples]]
+name = "Plural"
+input = { token = "cats" }
+expected = "cat"
+
+[[examples]]
+name = "Terminal y"
+input = { token = "ponies" }
+expected = "poni"
+
+[[examples]]
+name = "Possessive"
+input = { token = "pony's" }
+expected = "poni"
+
+[[examples]]
+name = "Unchanged"
+input = { token = "cat" }
+expected = "cat"

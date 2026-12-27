@@ -1,0 +1,20 @@
+name: Contract or design proposal
+description: Propose a new reference behavior, integration or change to the engine.
+title: "[Proposal] "
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Which behavior should we support, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: witness
+    attributes:
+      label: Give one concrete input, its expected result and a source
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: What should stay outside the first version?

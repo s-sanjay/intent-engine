@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rewrite-intent"
+version = "0.2.0"
+description = "Check behavior contracts and compare software rewrites over finite input domains"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+keywords = ["contracts", "testing", "rewrites", "differential-testing"]
+classifiers = ["Development Status :: 3 - Alpha", "Programming Language :: Python :: 3 :: Only"]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/s-sanjay/intent-engine"
+Issues = "https://github.com/s-sanjay/intent-engine/issues"
+
+[project.scripts]
+intent = "intent.cli:main"
+
+[tool.setuptools]
+packages = ["intent"]
+
+[tool.setuptools.package-data]
+intent = ["*.html", "*.toml"]

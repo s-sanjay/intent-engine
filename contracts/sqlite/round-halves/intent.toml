@@ -1,0 +1,46 @@
+schema = 1
+id = "sqlite.round-halves"
+title = "Round positive and negative half steps"
+source = "https://sqlite.org/lang_corefunc.html#round"
+intent = "Round a half-integer to the nearest whole number. Resolve an exact tie away from zero."
+scope = "The input represents twice the number. Division by 2.0 is exact over this domain. The probe casts the rounded value to INTEGER. The tie convention is a compatibility observation checked against the linked SQLite runtime."
+
+[domain]
+halves = { min = -128, max = 128 }
+
+[[rules]]
+id = "R1"
+description = "For negative halves move the tie away from zero."
+when = "halves < 0"
+expect = "-((1 - halves) // 2)"
+
+[[rules]]
+id = "R2"
+description = "For nonnegative halves round odd counts upward."
+when = "otherwise"
+expect = "(halves + 1) // 2"
+
+[[examples]]
+name = "Minus one half"
+input = { halves = -1 }
+expected = -1
+
+[[examples]]
+name = "Plus one half"
+input = { halves = 1 }
+expected = 1
+
+[[examples]]
+name = "Negative exact integer"
+input = { halves = -4 }
+expected = -2
+
+[[examples]]
+name = "Positive tie next to an even integer"
+input = { halves = 5 }
+expected = 3
+
+[[examples]]
+name = "Zero"
+input = { halves = 0 }
+expected = 0

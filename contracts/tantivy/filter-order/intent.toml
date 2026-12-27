@@ -1,0 +1,48 @@
+schema = 1
+id = "tantivy.filter-order"
+title = "Apply length filtering before or after ASCII folding"
+intent = "When folding turns é into e, the byte count changes. Apply the exclusive length limit at the chosen point in the chain."
+source = "https://github.com/quickwit-oss/tantivy/blob/0.22.0/src/tokenizer/remove_long.rs"
+scope = "Input is one raw token containing one to five copies of é. The boolean output records survival."
+
+[domain]
+count = { min = 1, max = 5 }
+limit = { min = 1, max = 11 }
+fold_first = [false, true]
+
+[[rules]]
+id = "R1"
+description = "A folded character takes one byte."
+when = "fold_first"
+expect = "count < limit"
+
+[[rules]]
+id = "R2"
+description = "The original code point takes two bytes."
+when = "otherwise"
+expect = "count * 2 < limit"
+
+[[examples]]
+name = "One byte fits"
+input = { count = 1, limit = 2, fold_first = true }
+expected = true
+
+[[examples]]
+name = "Two bytes hit the boundary"
+input = { count = 1, limit = 2, fold_first = false }
+expected = false
+
+[[examples]]
+name = "Folded boundary"
+input = { count = 2, limit = 2, fold_first = true }
+expected = false
+
+[[examples]]
+name = "Two characters fit"
+input = { count = 2, limit = 5, fold_first = false }
+expected = true
+
+[[examples]]
+name = "Two bytes below the limit"
+input = { count = 1, limit = 3, fold_first = false }
+expected = true

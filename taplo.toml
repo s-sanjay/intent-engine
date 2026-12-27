@@ -1,0 +1,5 @@
+[[rule]]
+include = ["contracts/**/intent.toml"]
+[rule.schema]
+path = "./intent.schema.json"
+enabled = true

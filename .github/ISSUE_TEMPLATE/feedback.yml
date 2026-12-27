@@ -1,0 +1,27 @@
+name: Developer feedback
+description: Help make the first ten minutes easier.
+title: "[Feedback] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What were you trying to rewrite or check?
+    validations:
+      required: true
+  - type: textarea
+    id: friction
+    attributes:
+      label: Where did you get stuck or lose confidence?
+      description: A command, error message or suggestion helps. Remove private information.
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: How far did you get?
+      options:
+        - Read the quick start
+        - Ran an example
+        - Wrote a contract
+        - Compared my own implementation
+        - Used Intent in CI

@@ -1,0 +1,48 @@
+schema = 1
+id = "lucene.phrase-slop"
+title = "Budget Lucene phrase movement"
+intent = "Decide if two distinct terms match a phrase query. Each intervening token costs one movement, and reversing the requested order costs two more."
+source = "https://github.com/apache/lucene/blob/releases/lucene/9.10.0/lucene/core/src/java/org/apache/lucene/search/PhraseQuery.java#L218"
+scope = "Lucene 9.10.0 PhraseQuery on the ten unique tokens t0 through t9 at successive positions under StandardAnalyzer. The terms are t0 and the token after gap intervening tokens, optionally queried in reverse. Repeated terms and scores are excluded."
+
+[domain]
+gap = { min = 0, max = 8 }
+slop = { min = 0, max = 10 }
+reversed_order = [false, true]
+
+[[rules]]
+id = "R1"
+description = "For a reversed pair, budget for both the gap and the transposition."
+when = "reversed_order"
+expect = "slop >= gap + 2"
+
+[[rules]]
+id = "R2"
+description = "In document order, covering the gap is sufficient."
+when = "otherwise"
+expect = "slop >= gap"
+
+[[examples]]
+name = "Adjacent terms in order"
+input = { gap = 0, slop = 0, reversed_order = false }
+expected = true
+
+[[examples]]
+name = "Two intervening tokens exceed one move"
+input = { gap = 2, slop = 1, reversed_order = false }
+expected = false
+
+[[examples]]
+name = "Reversing adjacent terms needs two moves"
+input = { gap = 0, slop = 1, reversed_order = true }
+expected = false
+
+[[examples]]
+name = "A reversed pair exactly meets the budget"
+input = { gap = 3, slop = 5, reversed_order = true }
+expected = true
+
+[[examples]]
+name = "Both terms at the furthest positions"
+input = { gap = 8, slop = 8, reversed_order = false }
+expected = true

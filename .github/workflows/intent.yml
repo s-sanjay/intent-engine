@@ -1,0 +1,26 @@
+name: Check contracts
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m unittest discover
+      - run: python -m intent challenge --strict
+      - run: python demo.py --extended
+      - uses: actions/upload-artifact@v4
+        with:
+          name: intent-evidence
+          path: |
+            .intent/results.json
+            .intent/report.html
+          include-hidden-files: true

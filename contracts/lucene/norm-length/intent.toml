@@ -1,0 +1,57 @@
+schema = 1
+id = "lucene.norm-length"
+title = "Round-trip a Lucene field length through a norm byte"
+intent = "Recover the representative field length after compressing a short token count into a byte. The first lossy bucket begins at forty tokens."
+source = "https://github.com/apache/lucene/blob/releases/lucene/9.10.0/lucene/core/src/java/org/apache/lucene/util/SmallFloat.java#L147"
+scope = "Lucene 9.10.0 SmallFloat.intToByte4 followed by byte4ToInt for token counts zero through 87. This covers exact counts and the first two coarser bucket widths, without overlap discounts or scoring."
+
+[domain]
+length = { min = 0, max = 87 }
+
+[[rules]]
+id = "R1"
+description = "Short counts round-trip exactly."
+when = "length < 40"
+expect = "length"
+
+[[rules]]
+id = "R2"
+description = "From forty, adjacent pairs share their lower even count."
+when = "40 <= length < 56"
+expect = "length - length % 2"
+
+[[rules]]
+id = "R3"
+description = "From fifty-six in this range, each four-count bucket uses its lower endpoint."
+when = "otherwise"
+expect = "length - length % 4"
+
+[[examples]]
+name = "Last short length"
+input = { length = 39 }
+expected = 39
+
+[[examples]]
+name = "First pair starts at forty"
+input = { length = 40 }
+expected = 40
+
+[[examples]]
+name = "One token lost"
+input = { length = 41 }
+expected = 40
+
+[[examples]]
+name = "Final pair"
+input = { length = 55 }
+expected = 54
+
+[[examples]]
+name = "First four-count bucket"
+input = { length = 56 }
+expected = 56
+
+[[examples]]
+name = "Three tokens lost"
+input = { length = 87 }
+expected = 84

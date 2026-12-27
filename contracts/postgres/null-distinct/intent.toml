@@ -1,0 +1,47 @@
+schema = 1
+id = "postgres.null-distinct"
+title = "Compare nullable values with IS DISTINCT FROM"
+source = "https://www.postgresql.org/docs/17/functions-comparison.html#FUNCTIONS-COMPARISON-PRED-TABLE"
+intent = "Two absent values count as equal. Exactly one absent value or two unequal present values count as distinct."
+scope = "Each int4 argument uses −99 to represent SQL NULL. IS DISTINCT FROM always returns a boolean."
+
+[domain]
+a = [-99, -1, 0, 8]
+b = [-99, -1, 0, 8]
+
+[[rules]]
+id = "R1"
+description = "A missing left side differs only from a present right side."
+when = "a == -99"
+expect = "b != -99"
+
+[[rules]]
+id = "R2"
+description = "A present left side differs from NULL and from unequal numbers."
+when = "otherwise"
+expect = "b == -99 or a != b"
+
+[[examples]]
+name = "Both missing"
+input = { a = -99, b = -99 }
+expected = false
+
+[[examples]]
+name = "Missing on the left"
+input = { a = -99, b = -1 }
+expected = true
+
+[[examples]]
+name = "Missing on the right"
+input = { a = 0, b = -99 }
+expected = true
+
+[[examples]]
+name = "Two equal numbers"
+input = { a = 8, b = 8 }
+expected = false
+
+[[examples]]
+name = "Different numbers"
+input = { a = 0, b = 8 }
+expected = true

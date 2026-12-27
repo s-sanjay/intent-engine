@@ -1,0 +1,41 @@
+schema = 1
+id = "lucene.minimum-should"
+title = "Apply a Lucene minimum to optional query clauses"
+intent = "Check whether a document satisfies a Boolean query with four distinct optional terms. A purely optional query always needs at least one matching term."
+source = "https://github.com/apache/lucene/blob/releases/lucene/9.10.0/lucene/core/src/java/org/apache/lucene/search/BooleanQuery.java#L95"
+scope = "Lucene 9.10.0 BooleanQuery with four SHOULD clauses and no other clauses. Exactly hits terms appear in the sole document with a body field. The result records whether the query found that document."
+
+[domain]
+hits = { min = 0, max = 4 }
+minimum = { min = 0, max = 5 }
+
+[[rules]]
+id = "R1"
+description = "A document needs both a hit and at least the requested number of hits."
+when = "True"
+expect = "hits > 0 and hits >= minimum"
+
+[[examples]]
+name = "No clause matches even with a zero minimum"
+input = { hits = 0, minimum = 0 }
+expected = false
+
+[[examples]]
+name = "A single hit suffices by default"
+input = { hits = 1, minimum = 0 }
+expected = true
+
+[[examples]]
+name = "Meet the requested minimum exactly"
+input = { hits = 2, minimum = 2 }
+expected = true
+
+[[examples]]
+name = "Fall one clause short"
+input = { hits = 2, minimum = 3 }
+expected = false
+
+[[examples]]
+name = "More clauses required than exist"
+input = { hits = 4, minimum = 5 }
+expected = false

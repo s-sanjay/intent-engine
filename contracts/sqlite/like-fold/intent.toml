@@ -1,0 +1,79 @@
+schema = 1
+id = "sqlite.like-fold"
+title = "Match ASCII and Unicode with built-in LIKE"
+source = "https://sqlite.org/lang_expr.html#the_like_glob_regexp_match_and_extract_operators"
+intent = "Apply default SQLite LIKE to one literal letter or one wildcard. ASCII case pairs match while É and é remain distinct."
+scope = "Requires the default LIKE implementation with ASCII case folding. Patterns are single code points with no escape clause. The text é uses a combining accent."
+
+[domain]
+text = ["", "a", "A", "é", "É", "é", "b", "aa", "🚀"]
+pattern = ["a", "A", "é", "É", "_", "%"]
+
+[[rules]]
+id = "R1"
+description = "A percent sign can consume zero or more code points."
+when = "pattern == '%'"
+expect = "1"
+
+[[rules]]
+id = "R2"
+description = "An underscore matches exactly one code point in the declared text samples."
+when = "pattern == '_'"
+expect = "0 if text == '' or text == 'aa' or text == 'é' else 1"
+
+[[rules]]
+id = "R3"
+description = "Either ASCII pattern accepts both cases of the letter a."
+when = "pattern == 'a' or pattern == 'A'"
+expect = "1 if text == 'a' or text == 'A' else 0"
+
+[[rules]]
+id = "R4"
+description = "Accented literal matches require identical case."
+when = "otherwise"
+expect = "1 if text == pattern else 0"
+
+[[examples]]
+name = "Percent can match empty text"
+input = { text = "", pattern = "%" }
+expected = 1
+
+[[examples]]
+name = "Underscore cannot match empty text"
+input = { text = "", pattern = "_" }
+expected = 0
+
+[[examples]]
+name = "An emoji is one character"
+input = { text = "🚀", pattern = "_" }
+expected = 1
+
+[[examples]]
+name = "Decomposed accent has two characters"
+input = { text = "é", pattern = "_" }
+expected = 0
+
+[[examples]]
+name = "Two ASCII characters cannot match a single wildcard"
+input = { text = "aa", pattern = "_" }
+expected = 0
+
+[[examples]]
+name = "ASCII folds uppercase input"
+input = { text = "A", pattern = "a" }
+expected = 1
+
+[[examples]]
+name = "ASCII folds uppercase pattern"
+input = { text = "a", pattern = "A" }
+expected = 1
+
+[[examples]]
+name = "Accented letters keep their case"
+input = { text = "é", pattern = "É" }
+expected = 0
+
+[[examples]]
+name = "Exact accented match"
+input = { text = "é", pattern = "é" }
+expected = 1

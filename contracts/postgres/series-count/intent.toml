@@ -1,0 +1,43 @@
+schema = 1
+id = "postgres.series-count"
+title = "Count rows in a signed integer series"
+source = "https://www.postgresql.org/docs/17/functions-srf.html#FUNCTIONS-SRF-SERIES"
+intent = "generate_series includes the start when the step heads toward the stop. It includes the stop only when a step lands on it."
+scope = "Nonzero signed int4 steps with small endpoints. The observed output is count(*) over the generated rows."
+
+[domain]
+start = [-4, 0, 3]
+stop = [-4, -1, 0, 3, 6]
+step = [-3, -2, -1, 1, 2, 3]
+
+[[rules]]
+id = "R1"
+description = "A step pointing away from the stop produces no rows."
+when = "(stop - start) * step < 0"
+expect = "0"
+
+[[rules]]
+id = "R2"
+description = "Count whole steps plus the starting row."
+when = "otherwise"
+expect = "(stop - start) // step + 1"
+
+[[examples]]
+name = "Wrong direction"
+input = { start = 3, stop = -4, step = 2 }
+expected = 0
+
+[[examples]]
+name = "Equal endpoints"
+input = { start = 3, stop = 3, step = -2 }
+expected = 1
+
+[[examples]]
+name = "Exact stop"
+input = { start = 0, stop = 6, step = 3 }
+expected = 3
+
+[[examples]]
+name = "Stop between steps"
+input = { start = 3, stop = -4, step = -3 }
+expected = 3

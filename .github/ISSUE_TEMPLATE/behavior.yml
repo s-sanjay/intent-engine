@@ -1,0 +1,26 @@
+name: Behavior difference
+description: Share a small reproducible difference between a rule, a reference and a rewrite.
+title: "[Behavior] "
+body:
+  - type: input
+    id: contract
+    attributes:
+      label: Contract and versions
+      placeholder: tantivy.whitespace, Rust Tantivy 0.22.0, Python 3.12
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Smallest input and command
+      description: Use only public examples. Follow SECURITY.md for sensitive issues.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what should happen?
+      description: Link the reference documentation or paste a small independent observation.
+    validations:
+      required: true

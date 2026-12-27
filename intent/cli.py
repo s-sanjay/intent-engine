@@ -1,0 +1,281 @@
+"""Terminal UI for Intent. Only an explicit compare command launches another program."""
+import argparse
+import difflib
+import json
+import os
+from pathlib import Path
+from importlib.resources import files
+import shlex
+import sys
+
+from . import __version__
+from .core import Contract, ID, require
+from .review import approve, diff, inspect, write_report, compare_adapter
+
+
+def parser():
+    cli = argparse.ArgumentParser(prog="intent", description="Executable contracts for software rewrites.",
+        epilog="First run: intent check   ·   intent show sqlite.page-size   ·   intent explain sqlite.page-size hi=0 lo=1")
+    cli.add_argument("--version", action="version", version=f"intent {__version__}")
+    commands = cli.add_subparsers(dest="action", required=True, metavar="COMMAND")
+    init = commands.add_parser("init", help="scaffold a draft contract, optionally from a Markdown file")
+    init.add_argument("name", help="e.g. catalog.page-limit")
+    init.add_argument("--from", dest="source", type=Path, metavar="INTENT.md")
+
+    def command(name, help_text, many=False):
+        p = commands.add_parser(name, help=help_text, description=help_text.capitalize())
+        p.add_argument("target", **({"nargs": "?"} if many else {}),
+                       help="contract ID, project prefix, directory or TOML path")
+        p.add_argument("--json", action="store_true", help="produce machine-readable output")
+        return p
+
+    command("list", "find contracts", True)
+    for name, desc in (("check", "check every input and every example"),
+                       ("challenge", "mutate rules to find missing examples")):
+        p = command(name, desc, True)
+        p.add_argument("--strict", action="store_true", help="fail on warnings")
+        p.add_argument("--require-approval", action="store_true")
+        p.add_argument("--html", type=Path, metavar="REPORT.html", help="write an offline review report")
+    command("show", "inspect the contract, evidence and review digest")
+    p = command("explain", "explain one input, for example hi=0 lo=1")
+    p.add_argument("pairs", nargs="+", metavar="NAME=VALUE")
+    p = command("compare", "compare a trusted local adapter over all inputs")
+    p.usage = "intent compare TARGET [--json] [--timeout SECONDS] -- PROGRAM [ARGS ...]"
+    p.add_argument("--timeout", type=float, default=15)
+    p = command("diff", "compare the input domains and outputs of two specifications")
+    p.add_argument("other", help="second contract or path")
+    p = command("approve", "record a named human review against the full digest")
+    p.add_argument("--reviewer", required=True)
+    p.add_argument("--digest", required=True)
+    p = commands.add_parser("export", help="export JSON Lines vectors or a portable JSON contract")
+    p.add_argument("target")
+    p.add_argument("--format", choices=["vectors", "contract"], default="vectors")
+    return cli
+
+
+def discover(target=None):
+    path = Path(target) if target else Path("contracts")
+    if path.is_file():
+        return [Contract.load(path)]
+    direct = path.is_dir() and (not target or any(path.rglob("intent.toml")))
+    root = path if direct else Path("contracts")
+    found = {}
+    for item in sorted(root.rglob("intent.toml")):
+        c = Contract.load(item)
+        require(c.id not in found, f"duplicate contract id {c.id} in {root}")
+        found[c.id] = c
+    require(found, "no contracts found. Run intent init my-project.limit or supply a TOML path.")
+    if direct or not target:
+        return list(found.values())
+    if target in found:
+        return [found[target]]
+    candidates = [c for name, c in found.items() if name.startswith(target + ".")]
+    closest = difflib.get_close_matches(target, list(found), n=1, cutoff=0.4)
+    hint = f"Try {closest[0]}." if closest else "Run intent list."
+    require(candidates, f"unknown contract {target!r}. {hint}")
+    return candidates
+
+
+def one(target):
+    matches = discover(target)
+    # Keep the original single-contract shortcuts for projects with a root intent.toml.
+    roots = [c for c in matches if c.path == Path("contracts") / target / "intent.toml"]
+    if len(roots) == 1:
+        return roots[0]
+    require(len(matches) == 1, "select one contract: " + ", ".join(c.id for c in matches))
+    return matches[0]
+
+
+def scaffold(args):
+    require(ID.fullmatch(args.name), "use a name such as my-project.limit")
+    path = Path("contracts").joinpath(*args.name.split("."), "intent.toml")
+    for other in Path("contracts").rglob("intent.toml"):
+        require(Contract.load(other).id != args.name, f"{args.name} already exists at {other}")
+    template = files("intent").joinpath("template.toml").read_text(encoding="utf-8")
+    text = template.replace("example.limit", args.name)
+    if args.source:
+        prose = args.source.read_text(encoding="utf-8").strip()
+        require(prose, "empty intent document")
+        text = "\n".join("intent = " + json.dumps(prose, ensure_ascii=False) if line.startswith("intent = ")
+                         else "source = " + json.dumps(str(args.source), ensure_ascii=False)
+                         if line.startswith("source = ") else line for line in text.splitlines()) + "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x", encoding="utf-8") as f:
+        f.write(text)
+    print(f"Created {path}\nReplace the example rules and resolve questions, then run intent check {args.name} --strict")
+
+
+def inputs(c, pairs):
+    row = {}
+    for pair in pairs:
+        name, sep, raw = pair.partition("=")
+        require(sep and name in c.domain, f"expected NAME=VALUE for {', '.join(c.domain)}")
+        require(name not in row, f"duplicate input {name}")
+        if type(c.domain[name][0]) is str:
+            row[name] = raw
+        else:
+            try:
+                row[name] = json.loads(raw)
+            except ValueError as exc:
+                raise ValueError(f"{name} expects an integer or true/false") from exc
+    c.validate(row)
+    return row
+
+
+def js(data):
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+
+
+def replay(name, row):
+    return shlex.join(["intent", "explain", name, *(f"{k}={v if type(v) is str else js(v)}"
+                                                    for k, v in row.items())])
+
+
+def details(r, verbose=False):
+    label = "FAIL" if not r["ok"] else "WARN" if r["warnings"] else "PASS"
+    if sys.stdout.isatty() and "NO_COLOR" not in os.environ:
+        color = {"FAIL": 31, "WARN": 33, "PASS": 32}[label]
+        label = f"\033[1;{color}m{label}\033[0m"
+    print(f"  {label}  {r['id']:<28} {r['size']:>7,} inputs   {len(r['rules']):>2} rules"
+          f"   {len(r['examples']):>2} examples   {r['review']['status']}")
+    if verbose:
+        print(f"\n{r['title']}\n{r['intent']}\n{r['scope']}\n{r['source']}\n")
+        print("Inputs", js(r["domain"]))
+        for rule in r["rules"]:
+            print(f"  {rule['id']}  {rule['description']}\n      {rule['when']} → {rule['expect']}"
+                  f"  ({rule['inputs']:,} inputs)")
+        print("\nExamples")
+        for ex in r["examples"]:
+            print(f"  {'✓' if ex['ok'] else '✗'} {ex['name']}   {js(ex['input'])} → {js(ex['expected'])}")
+        print(f"\nReview digest  {r['digest']}")
+        if "reviewer" in r["review"]:
+            print(f"Last review    {r['review']['reviewer']}  {r['review']['reviewed_at']}")
+    for issue in r["issues"]:
+        print("        ×", issue["message"])
+        if issue["input"]:
+            print("          ", replay(r["id"], issue["input"]))
+    if r["errors"] > len(r["issues"]):
+        print(f"        … {r['errors'] - len(r['issues'])} additional errors")
+    for message in r["warnings"] + r["blockers"]:
+        print("        !", message)
+    if "mutations" in r:
+        items = r["mutations"]
+        totals = [sum(m["status"] == k for m in items) for k in ("caught", "equivalent", "survived")]
+        print("        {} changes caught   {} equivalent   {} survived".format(*totals))
+        for m in items:
+            if m["status"] == "survived":
+                print(f"        {m['rule']}  {m['change']}   {js(m['input'])} → {js(m['original'])}"
+                      f" vs {js(m['alternative']) if m['alternative'] is not None else 'invalid'}")
+                print("        Check with the source before adding this case.")
+
+
+def suite(args):
+    reports = [inspect(c, mutations=args.action == "challenge", strict=args.strict,
+                       require_approval=args.require_approval) for c in discover(args.target)]
+    result = {"version": __version__, "ok": all(r["ok"] for r in reports), "contracts": reports}
+    if args.html:
+        write_report(args.html, result)
+    if args.json:
+        print(js(result))
+    else:
+        print(f"\nIntent {__version__}   /   {args.action}\n")
+        for r in reports:
+            details(r)
+        print(f"\n{sum(r['ok'] for r in reports)}/{len(reports)} contracts passed"
+              f"   ·   {sum(r['size'] for r in reports):,} input combinations"
+              f"   ·   {sum(len(r['examples']) for r in reports)} examples")
+        if args.html:
+            print(f"Report  {args.html}")
+    return 0 if result["ok"] else 1
+
+
+def compare(c, args, command):
+    require(command, "add -- PROGRAM [ARGS ...] to run a trusted local adapter")
+    result = compare_adapter(c, command, timeout=args.timeout)
+    failures = result["mismatches"]
+    sample = result["examples"]
+    if args.json:
+        print(js(result))
+    else:
+        print(f"{'FAIL' if failures else 'MATCH'}  {c.id}   {c.size - failures:,}/{c.size:,} outputs matched")
+        for ex in sample:
+            print(f"  {ex['rule']}   {js(ex['input'])}   expected {js(ex['expected'])}, got {js(ex['actual'])}")
+            print("  ", replay(c.id, ex["input"]))
+    return int(bool(failures))
+
+
+def execute(args, command):
+    if args.action == "init":
+        scaffold(args)
+        return 0
+    if args.action in ("check", "challenge"):
+        return suite(args)
+    if args.action == "list":
+        entries = [{"id": c.id, "title": c.data["title"], "path": str(c.path), "size": c.size}
+                   for c in discover(args.target)]
+        if args.json:
+            print(js(entries))
+        else:
+            for item in entries:
+                print(f"{item['id']:<27} {item['title']}  ·  {item['path']}")
+        return 0
+    c = one(args.target)
+    if args.action == "show":
+        r = inspect(c)
+        print(js(r)) if args.json else details(r, verbose=True)
+        return int(not r["ok"])
+    if args.action == "explain":
+        row = inputs(c, args.pairs)
+        rule, output = c.decide(row)
+        info = next(r for r in c.data["rules"] if r["id"] == rule)
+        if args.json:
+            print(js({"input": row, "output": output, "rule": info}))
+        else:
+            print(f"{c.id}   {js(row)} → {js(output)}\n  {rule}  {info['description']}"
+                  f"\n  {info['when']} → {info['expect']}\n  {c.data['source']}")
+        return 0
+    if args.action == "approve":
+        rec = approve(c, args.reviewer, args.digest)
+        print(js(rec) if args.json else f"Recorded review of {c.id} by {rec['reviewer']}")
+        return 0
+    if args.action == "diff":
+        # Diffs can be useful even before examples get updated.
+        result = diff(c, one(args.other))
+        if args.json:
+            print(js(result))
+        else:
+            print(f"{result['added']:,} added   {result['removed']:,} removed   {result['changed']:,} changed outputs")
+            for ex in result["examples"]:
+                print(" ", js(ex))
+            if result["ok"] and result["contract_changed"]:
+                print("Contract content changed. Outputs agree on this domain.")
+        return int(not result["ok"])
+    if args.action == "export":
+        require(not c.assess()["errors"], f"fix {c.id} before export. Run intent check {c.path}")
+        if args.format == "contract":
+            print(json.dumps(c.data, indent=2, ensure_ascii=False))
+        else:
+            for row in c.inputs():
+                rule, expected = c.decide(row)
+                print(js({"input": row, "expected": expected, "rule": rule}))
+        return 0
+    return compare(c, args, command)
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    command = []
+    if argv[:1] == ["compare"] and "--" in argv:
+        i = argv.index("--")
+        argv, command = argv[:i], argv[i+1:]
+    args = parser().parse_args(argv or ["--help"])
+    try:
+        return execute(args, command)
+    except BrokenPipeError:
+        return 0
+    except (ValueError, OSError) as exc:
+        if getattr(args, "json", False):
+            print(js({"ok": False, "error": str(exc)}))
+        else:
+            print(f"intent: {exc}", file=sys.stderr)
+        return 2

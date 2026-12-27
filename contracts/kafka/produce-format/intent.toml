@@ -1,0 +1,47 @@
+schema = 1
+id = "kafka.produce-format"
+title = "Choose the record format for a Kafka Produce request"
+intent = "Map a Produce request version to the magic byte required for its record format."
+source = "https://github.com/apache/kafka/blob/3.9.0/clients/src/main/java/org/apache/kafka/common/requests/ProduceRequest.java#L258"
+scope = "Kafka 3.9.0 ProduceRequest.requiredMagicForVersion for request versions zero through eleven. The broker negotiation step is outside this contract."
+
+[domain]
+version = { min = 0, max = 11 }
+
+[[rules]]
+id = "R1"
+description = "Versions zero and one use the original format."
+when = "version < 2"
+expect = "0"
+
+[[rules]]
+id = "R2"
+description = "Version two introduces timestamps."
+when = "version == 2"
+expect = "1"
+
+[[rules]]
+id = "R3"
+description = "Later versions in this domain use the record batch format."
+when = "otherwise"
+expect = "2"
+
+[[examples]]
+name = "Last original format"
+input = { version = 1 }
+expected = 0
+
+[[examples]]
+name = "Timestamp format"
+input = { version = 2 }
+expected = 1
+
+[[examples]]
+name = "First record batch format"
+input = { version = 3 }
+expected = 2
+
+[[examples]]
+name = "Later request"
+input = { version = 11 }
+expected = 2

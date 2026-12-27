@@ -1,0 +1,17 @@
+0000: 40 0f b6 c7       ; movzx eax, dil
+0004: c1 e0 08          ; shl eax, 8
+0007: 40 0f b6 ce       ; movzx ecx, sil
+000b: 09 c8             ; or eax, ecx
+000d: 83 f8 01          ; cmp eax, 1
+0010: 74 14             ; je big
+0012: 3d 00 02 00 00    ; cmp eax, 512
+0017: 72 0a             ; jb invalid
+0019: 89 c1             ; mov ecx, eax
+001b: 83 e9 01          ; sub ecx, 1
+001e: 85 c1             ; test ecx, eax
+0020: 75 01             ; jne invalid
+0022: c3                ; ret
+0023: 31 c0             ; invalid: xor eax, eax
+0025: c3                ; ret
+0026: b8 00 00 01 00    ; big: mov eax, 65536
+002b: c3                ; ret

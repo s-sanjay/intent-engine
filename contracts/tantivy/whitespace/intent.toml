@@ -1,0 +1,46 @@
+schema = 1
+id = "tantivy.whitespace"
+title = "Count tokens across whitespace boundaries"
+intent = "Count tokens when a single character separates A and B. Tantivy breaks on Rust ASCII whitespace."
+source = "https://github.com/quickwit-oss/tantivy/blob/0.22.0/src/tokenizer/whitespace_tokenizer.rs"
+scope = "The separator is a Unicode code point in decimal. The letters A and B are fixed. This records the count only."
+
+[domain]
+separator = [9, 10, 11, 12, 13, 32, 45, 95, 160, 8195, 8203, 12288]
+
+[[rules]]
+id = "R1"
+description = "Horizontal tab, LF, form feed, CR and ordinary space split the tokens."
+when = "separator == 9 or separator == 10 or separator == 12 or separator == 13 or separator == 32"
+expect = "2"
+
+[[rules]]
+id = "R2"
+description = "Keep other separators inside the same token."
+when = "otherwise"
+expect = "1"
+
+[[examples]]
+name = "Normal space"
+input = { separator = 32 }
+expected = 2
+
+[[examples]]
+name = "Nonbreaking space"
+input = { separator = 160 }
+expected = 1
+
+[[examples]]
+name = "Vertical tab"
+input = { separator = 11 }
+expected = 1
+
+[[examples]]
+name = "Ideographic space"
+input = { separator = 12288 }
+expected = 1
+
+[[examples]]
+name = "Line feed"
+input = { separator = 10 }
+expected = 2

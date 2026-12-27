@@ -1,0 +1,68 @@
+schema = 1
+id = "sqlite.limit-offset"
+title = "Count rows after LIMIT and OFFSET"
+source = "https://sqlite.org/lang_select.html#the_limit_clause"
+intent = "Return the number of rows selected from five ordered rows. Treat negative limits as unlimited and negative offsets as zero."
+scope = "The query uses LIMIT cap OFFSET skip. Both arguments are integers. Values include both ends of the five-row table."
+
+[domain]
+cap = { min = -3, max = 8 }
+skip = { min = -3, max = 8 }
+
+[[rules]]
+id = "R1"
+description = "An offset beyond the last row always gives an empty result."
+when = "skip >= 5"
+expect = "0"
+
+[[rules]]
+id = "R2"
+description = "At or before the first row all five rows are available."
+when = "skip <= 0"
+expect = "5 if cap < 0 or cap > 5 else cap"
+
+[[rules]]
+id = "R3"
+description = "Otherwise the positive offset removes that many rows before limiting."
+when = "otherwise"
+expect = "5 - skip if cap < 0 or cap > 5 - skip else cap"
+
+[[examples]]
+name = "Unlimited gets the whole table"
+input = { cap = -1, skip = 0 }
+expected = 5
+
+[[examples]]
+name = "Negative offset skips nothing"
+input = { cap = 2, skip = -1 }
+expected = 2
+
+[[examples]]
+name = "Zero cap at the beginning"
+input = { cap = 0, skip = 0 }
+expected = 0
+
+[[examples]]
+name = "Cap beyond the end without skipping"
+input = { cap = 8, skip = 0 }
+expected = 5
+
+[[examples]]
+name = "Offset at the end"
+input = { cap = -1, skip = 5 }
+expected = 0
+
+[[examples]]
+name = "Unlimited after two rows"
+input = { cap = -1, skip = 2 }
+expected = 3
+
+[[examples]]
+name = "Zero cap after two rows"
+input = { cap = 0, skip = 2 }
+expected = 0
+
+[[examples]]
+name = "One row available for a large cap"
+input = { cap = 6, skip = 4 }
+expected = 1

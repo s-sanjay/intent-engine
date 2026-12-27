@@ -1,0 +1,53 @@
+schema = 1
+id = "tantivy.stop-words"
+title = "Check custom stop words and case"
+intent = "Remove exactly the words the and is. Optionally lowercase the input before filtering."
+source = "https://github.com/quickwit-oss/tantivy/blob/0.22.0/src/tokenizer/stop_word_filter/mod.rs"
+scope = "One raw token. The boolean output is true when the token survives."
+
+[domain]
+token = ["the", "is", "The", "IS", "this", "there", "is!", ""]
+lower = [false, true]
+
+[[rules]]
+id = "R1"
+description = "Remove exact stop words."
+when = "token == 'the' or token == 'is'"
+expect = "False"
+
+[[rules]]
+id = "R2"
+description = "Lowercasing before filtering removes case variants too."
+when = "lower and (token == 'The' or token == 'IS')"
+expect = "False"
+
+[[rules]]
+id = "R3"
+description = "Preserve the other tokens."
+when = "otherwise"
+expect = "True"
+
+[[examples]]
+name = "Exact"
+input = { token = "the", lower = false }
+expected = false
+
+[[examples]]
+name = "Other exact"
+input = { token = "is", lower = true }
+expected = false
+
+[[examples]]
+name = "Case preserved"
+input = { token = "The", lower = false }
+expected = true
+
+[[examples]]
+name = "Case folded"
+input = { token = "IS", lower = true }
+expected = false
+
+[[examples]]
+name = "Whole words only"
+input = { token = "there", lower = true }
+expected = true

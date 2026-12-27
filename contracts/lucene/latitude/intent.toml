@@ -1,0 +1,46 @@
+schema = 1
+id = "lucene.latitude"
+title = "Quantize a Lucene latitude"
+intent = "Map a geographic latitude to a signed 32-bit grid using downward rounding. The north pole occupies the last representable grid point."
+source = "https://github.com/apache/lucene/blob/releases/lucene/9.10.0/lucene/core/src/java/org/apache/lucene/geo/GeoEncodingUtils.java#L58"
+scope = "Lucene 9.10.0 GeoEncodingUtils.encodeLatitude for every whole degree of latitude. Longitudes, fractional coordinates and round-up encoding are outside the domain."
+
+[domain]
+degrees = { min = -90, max = 90 }
+
+[[rules]]
+id = "R1"
+description = "Represent the inclusive upper endpoint with the maximum signed code."
+when = "degrees == 90"
+expect = "2147483647"
+
+[[rules]]
+id = "R2"
+description = "Scale the 180-degree span to the full grid, rounding toward the south."
+when = "otherwise"
+expect = "degrees * 4294967296 // 180"
+
+[[examples]]
+name = "South pole"
+input = { degrees = -90 }
+expected = -2147483648
+
+[[examples]]
+name = "Round negative fractions down"
+input = { degrees = -1 }
+expected = -23860930
+
+[[examples]]
+name = "Equator"
+input = { degrees = 0 }
+expected = 0
+
+[[examples]]
+name = "One degree north"
+input = { degrees = 1 }
+expected = 23860929
+
+[[examples]]
+name = "North pole"
+input = { degrees = 90 }
+expected = 2147483647

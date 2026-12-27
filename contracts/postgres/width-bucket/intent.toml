@@ -1,0 +1,53 @@
+schema = 1
+id = "postgres.width-bucket"
+title = "Assign a histogram bucket with explicit overflow"
+source = "https://www.postgresql.org/docs/17/functions-math.html#FUNCTIONS-MATH-FUNC-TABLE"
+intent = "Use width_bucket to split [0,12) into equal bins. Number bins from one and put a shared edge in the higher bin."
+scope = "Ascending numeric limits, integral samples and a positive bucket count. The upper limit belongs to the overflow bin."
+
+[domain]
+value = { min = -2, max = 14 }
+bins = [2, 3, 4, 6]
+
+[[rules]]
+id = "R1"
+description = "Below the first edge the result is zero."
+when = "value < 0"
+expect = "0"
+
+[[rules]]
+id = "R2"
+description = "At or above the upper edge use the next bin."
+when = "value >= 12"
+expect = "bins + 1"
+
+[[rules]]
+id = "R3"
+description = "Inside the histogram convert the fraction to a one-based index."
+when = "otherwise"
+expect = "value * bins // 12 + 1"
+
+[[examples]]
+name = "Underflow"
+input = { value = -1, bins = 3 }
+expected = 0
+
+[[examples]]
+name = "Lower edge"
+input = { value = 0, bins = 3 }
+expected = 1
+
+[[examples]]
+name = "Shared edge"
+input = { value = 4, bins = 3 }
+expected = 2
+
+[[examples]]
+name = "Last in-range sample"
+input = { value = 11, bins = 4 }
+expected = 4
+
+[[examples]]
+name = "Upper edge"
+input = { value = 12, bins = 4 }
+expected = 5

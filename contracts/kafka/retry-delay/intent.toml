@@ -1,0 +1,42 @@
+schema = 1
+id = "kafka.retry-delay"
+title = "Cap a Kafka retry delay"
+intent = "Start at the configured delay for attempt zero, double it once per retry, and stop growing at 1024 milliseconds."
+source = "https://github.com/apache/kafka/blob/3.9.0/clients/src/main/java/org/apache/kafka/common/utils/ExponentialBackoff.java#L54"
+scope = "Kafka 3.9.0 ExponentialBackoff.backoff with multiplier two, maximum 1024 ms, no jitter and selected positive initial delays. No wall-clock waiting is involved."
+
+[domain]
+initial = [1, 2, 16, 64, 256, 512, 1024]
+attempt = { min = 0, max = 12 }
+
+[[rules]]
+id = "R1"
+description = "Compute the doubled delay while it is below the cap."
+when = "initial << attempt < 1024"
+expect = "initial << attempt"
+
+[[rules]]
+id = "R2"
+description = "Return the maximum at and beyond saturation."
+when = "otherwise"
+expect = "1024"
+
+[[examples]]
+name = "Initial wait"
+input = { initial = 16, attempt = 0 }
+expected = 16
+
+[[examples]]
+name = "One more retry doubles the delay"
+input = { initial = 64, attempt = 3 }
+expected = 512
+
+[[examples]]
+name = "Exactly at the cap"
+input = { initial = 256, attempt = 2 }
+expected = 1024
+
+[[examples]]
+name = "Many retries later"
+input = { initial = 2, attempt = 12 }
+expected = 1024

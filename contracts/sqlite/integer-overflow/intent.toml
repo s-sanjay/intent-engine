@@ -1,0 +1,53 @@
+schema = 1
+id = "sqlite.integer-overflow"
+title = "Promote an overflowing integer sum"
+source = "https://sqlite.org/lang_expr.html#operators_and_parse_affecting_attributes"
+intent = "Return the SQLite storage class of an addition near the signed 64-bit boundaries."
+scope = "Both arguments are integers. The observable is typeof() only. The magnitude and precision of the floating result are outside this check."
+
+[domain]
+base = [-9223372036854775808, -9223372036854775807, -9223372036854775806, 0, 9223372036854775805, 9223372036854775806, 9223372036854775807]
+delta = { min = -4, max = 4 }
+
+[[rules]]
+id = "R1"
+description = "An upward step past the maximum promotes the result."
+when = "delta > 0 and base > 9223372036854775807 - delta"
+expect = "'real'"
+
+[[rules]]
+id = "R2"
+description = "A downward step past the minimum also promotes it."
+when = "delta < 0 and base < -9223372036854775808 - delta"
+expect = "'real'"
+
+[[rules]]
+id = "R3"
+description = "All sums within the signed range stay integers."
+when = "otherwise"
+expect = "'integer'"
+
+[[examples]]
+name = "One above the maximum"
+input = { base = 9223372036854775807, delta = 1 }
+expected = "real"
+
+[[examples]]
+name = "Exactly the maximum"
+input = { base = 9223372036854775806, delta = 1 }
+expected = "integer"
+
+[[examples]]
+name = "One below the minimum"
+input = { base = -9223372036854775808, delta = -1 }
+expected = "real"
+
+[[examples]]
+name = "Exactly the minimum"
+input = { base = -9223372036854775807, delta = -1 }
+expected = "integer"
+
+[[examples]]
+name = "Zero increment"
+input = { base = -9223372036854775808, delta = 0 }
+expected = "integer"

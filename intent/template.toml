@@ -1,0 +1,42 @@
+schema = 1
+id = "example.limit"
+title = "Cap a result count"
+intent = "Return up to three rows, without asking for more than are available."
+source = "Example requirement, local product decision"
+scope = "Small nonnegative counts. Replace this starter with the behavior you need."
+questions = ["Does this example represent the intended behavior? Replace it, then resolve this question."]
+
+[domain]
+available = { min = 0, max = 6 }
+
+[[rules]]
+id = "R1"
+description = "Use the available count below the limit."
+when = "available < 3"
+expect = "available"
+
+[[rules]]
+id = "R2"
+description = "Cap the result at three."
+when = "otherwise"
+expect = "3"
+
+[[examples]]
+name = "empty"
+input = { available = 0 }
+expected = 0
+
+[[examples]]
+name = "just below"
+input = { available = 2 }
+expected = 2
+
+[[examples]]
+name = "boundary"
+input = { available = 3 }
+expected = 3
+
+[[examples]]
+name = "above"
+input = { available = 4 }
+expected = 3

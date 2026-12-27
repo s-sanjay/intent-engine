@@ -1,0 +1,43 @@
+schema = 1
+id = "tantivy.ngrams"
+title = "Count fixed-width Unicode n-grams"
+intent = "Count overlapping character windows of one width. Prefix mode permits only the first window."
+source = "https://github.com/quickwit-oss/tantivy/blob/0.22.0/src/tokenizer/ngram_tokenizer.rs"
+scope = "Input is a repetition of é of the specified length in Unicode scalar values, so byte offsets and character counts differ."
+
+[domain]
+length = { min = 0, max = 10 }
+width = { min = 1, max = 5 }
+prefix = [false, true]
+
+[[rules]]
+id = "R1"
+description = "A short input produces no windows."
+when = "length < width"
+expect = "0"
+
+[[rules]]
+id = "R2"
+description = "Count a prefix once or slide one character at a time."
+when = "otherwise"
+expect = "1 if prefix else length - width + 1"
+
+[[examples]]
+name = "Empty"
+input = { length = 0, width = 1, prefix = true }
+expected = 0
+
+[[examples]]
+name = "Exact fit"
+input = { length = 2, width = 2, prefix = false }
+expected = 1
+
+[[examples]]
+name = "Three windows"
+input = { length = 4, width = 2, prefix = false }
+expected = 3
+
+[[examples]]
+name = "Prefix"
+input = { length = 4, width = 2, prefix = true }
+expected = 1

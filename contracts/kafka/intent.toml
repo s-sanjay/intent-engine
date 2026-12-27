@@ -1,0 +1,42 @@
+schema = 1
+id = "kafka.key-partition"
+title = "Select a Kafka partition from a key hash"
+intent = "For a keyed record using the built-in partitioner, clear the sign bit of the signed 32-bit Murmur2 hash, then take the remainder by the positive partition count."
+source = "https://github.com/apache/kafka/blob/3.9.0/clients/src/main/java/org/apache/kafka/clients/producer/internals/BuiltInPartitioner.java#L326-L331"
+scope = "Local model of the final arithmetic in Kafka 3.9.0 partitionForKey. Inputs are precomputed hashes and partition counts. Serialization, hashing, explicit partitions and keyless routing are outside this model."
+# https://github.com/apache/kafka/blob/3.9.0/clients/src/main/java/org/apache/kafka/common/utils/Utils.java#L1189-L1203
+
+[domain]
+key_hash = [-2147483648, -2147483647, -17, -7, -2, -1, 0, 1, 2, 7, 17, 2147483646, 2147483647]
+partitions = { min = 1, max = 16 }
+
+[[rules]]
+id = "R1"
+description = "Mask the sign bit before computing a zero-based partition index."
+when = "True"
+expect = "(key_hash & 2147483647) % partitions"
+
+[[examples]]
+name = "Only the sign bit is set"
+input = {key_hash = -2147483648, partitions = 3}
+expected = 0
+
+[[examples]]
+name = "All bits set produces partition seven instead of one"
+input = {key_hash = -1, partitions = 10}
+expected = 7
+
+[[examples]]
+name = "The positive maximum shares the index of minus one"
+input = {key_hash = 2147483647, partitions = 10}
+expected = 7
+
+[[examples]]
+name = "The partition count divides the hash exactly"
+input = {key_hash = 7, partitions = 7}
+expected = 0
+
+[[examples]]
+name = "A single partition always has index zero"
+input = {key_hash = 17, partitions = 1}
+expected = 0

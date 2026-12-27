@@ -1,0 +1,46 @@
+schema = 1
+id = "tantivy.simple-boundary"
+title = "Identify simple tokenizer boundaries"
+intent = "The simple tokenizer splits on punctuation and joins letters and digits."
+source = "https://github.com/quickwit-oss/tantivy/blob/0.22.0/src/tokenizer/simple_tokenizer.rs"
+scope = "Insert one specified character between two ASCII letters. Observe the number of emitted tokens."
+
+[domain]
+middle = ["-", "_", " ", "é", "É", "ß", "猫", "7", "!", "😀", "́", "2"]
+
+[[rules]]
+id = "R1"
+description = "Letters and decimal digits stay inside the token."
+when = "middle == 'é' or middle == 'É' or middle == 'ß' or middle == '猫' or middle == '7' or middle == '2'"
+expect = "1"
+
+[[rules]]
+id = "R2"
+description = "The other sampled characters split the token."
+when = "otherwise"
+expect = "2"
+
+[[examples]]
+name = "Latin letter with accent"
+input = { middle = "é" }
+expected = 1
+
+[[examples]]
+name = "Ideograph"
+input = { middle = "猫" }
+expected = 1
+
+[[examples]]
+name = "Digit"
+input = { middle = "7" }
+expected = 1
+
+[[examples]]
+name = "Underscore"
+input = { middle = "_" }
+expected = 2
+
+[[examples]]
+name = "Combining accent"
+input = { middle = "́" }
+expected = 2

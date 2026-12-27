@@ -1,0 +1,10 @@
+Intent Engine
+Copyright 2026 Intent Engine contributors
+
+The contracts and adapters are independent examples. SQLite, Tantivy,
+Apache Lucene, Apache Kafka and PostgreSQL are separate projects.
+Their names identify compatibility targets and do not imply endorsement.
+Each contract cites the source used to define its scope.
+
+Optional reference libraries and toolchains are installed separately and
+remain subject to their respective licenses. See docs/upstream.md.

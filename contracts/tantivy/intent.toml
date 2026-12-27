@@ -1,0 +1,42 @@
+schema = 1
+id = "tantivy.token-length"
+title = "Filter Tantivy tokens by UTF-8 byte length"
+intent = "Keep a token only if its UTF-8 byte length is strictly below the configured RemoveLongFilter limit."
+source = "https://github.com/quickwit-oss/tantivy/blob/0.22.0/src/tokenizer/remove_long.rs#L27-L38"
+scope = "Local model of the 0.22.0 filter predicate. The caller measures UTF-8 bytes. The source predicate resolves the documentation’s ambiguity at equality. Tokenization and byte counting are outside this model."
+
+[domain]
+byte_length = { min = 0, max = 16 }
+limit = [0, 1, 2, 4, 5, 8, 16]
+
+[[rules]]
+id = "R1"
+description = "Keep tokens shorter than the limit."
+when = "byte_length < limit"
+expect = "True"
+
+[[rules]]
+id = "R2"
+description = "Drop tokens at or above the limit."
+when = "byte_length >= limit"
+expect = "False"
+
+[[examples]]
+name = "nice fits a five-byte limit"
+input = {byte_length = 4, limit = 5}
+expected = true
+
+[[examples]]
+name = "A single é takes two UTF-8 bytes and hits the limit"
+input = {byte_length = 2, limit = 2}
+expected = false
+
+[[examples]]
+name = "toolong exceeds five bytes"
+input = {byte_length = 7, limit = 5}
+expected = false
+
+[[examples]]
+name = "A zero limit rejects even an empty token"
+input = {byte_length = 0, limit = 0}
+expected = false

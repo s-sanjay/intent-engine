@@ -1,0 +1,36 @@
+schema = 1
+id = "postgres.date-bin"
+title = "Align timestamps before and after a fixed origin"
+source = "https://www.postgresql.org/docs/17/functions-datetime.html#FUNCTIONS-DATETIME-TABLE"
+intent = "date_bin returns the start of the time interval containing the supplied timestamp. A timestamp before the origin rounds toward the earlier boundary."
+scope = "Use minutes relative to 2000-01-01 00:00:00 and a timestamp without time zone. Strides are positive whole minutes."
+
+[domain]
+minute = [-61, -60, -59, -31, -30, -16, -15, -14, -1, 0, 1, 14, 15, 16, 29, 30, 31, 59, 60, 61]
+stride = [5, 15, 30, 60]
+
+[[rules]]
+id = "R1"
+description = "Count complete intervals with floor division, then convert back to minutes."
+when = "otherwise"
+expect = "(minute // stride) * stride"
+
+[[examples]]
+name = "One minute before origin"
+input = { minute = -1, stride = 15 }
+expected = -15
+
+[[examples]]
+name = "Earlier exact boundary"
+input = { minute = -30, stride = 30 }
+expected = -30
+
+[[examples]]
+name = "At origin"
+input = { minute = 0, stride = 60 }
+expected = 0
+
+[[examples]]
+name = "Inside the second interval"
+input = { minute = 16, stride = 15 }
+expected = 15

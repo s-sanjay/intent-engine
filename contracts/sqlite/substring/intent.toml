@@ -1,0 +1,57 @@
+schema = 1
+id = "sqlite.substring"
+title = "Count characters selected by a signed substring length"
+source = "https://sqlite.org/lang_corefunc.html#substr"
+intent = "Return the length of substr on Aé😀B. A positive span includes the start, while a negative span takes characters just before the start."
+scope = "Start is a one-based Unicode code point position from the first character through the position immediately after the last. This contract checks the result length only."
+
+[domain]
+start = { min = 1, max = 5 }
+span = { min = -8, max = 8 }
+
+[[rules]]
+id = "R1"
+description = "Negative spans can take at most the characters preceding the start."
+when = "span < 0"
+expect = "start - 1 if -span > start - 1 else -span"
+
+[[rules]]
+id = "R2"
+description = "Nonnegative spans stop at the end of the text."
+when = "otherwise"
+expect = "5 - start if span > 5 - start else span"
+
+[[examples]]
+name = "No character before the first"
+input = { start = 1, span = -2 }
+expected = 0
+
+[[examples]]
+name = "Two preceding characters fit"
+input = { start = 4, span = -2 }
+expected = 2
+
+[[examples]]
+name = "Left edge clips the span"
+input = { start = 3, span = -5 }
+expected = 2
+
+[[examples]]
+name = "After the end selects nothing forward"
+input = { start = 5, span = 1 }
+expected = 0
+
+[[examples]]
+name = "The right edge clips a long span"
+input = { start = 2, span = 8 }
+expected = 3
+
+[[examples]]
+name = "Emoji uses one position"
+input = { start = 3, span = 1 }
+expected = 1
+
+[[examples]]
+name = "Zero span"
+input = { start = 2, span = 0 }
+expected = 0

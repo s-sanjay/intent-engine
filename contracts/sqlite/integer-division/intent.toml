@@ -1,0 +1,52 @@
+schema = 1
+id = "sqlite.integer-division"
+title = "Divide signed SQLite integers"
+source = "https://sqlite.org/lang_expr.html#operators_and_parse_affecting_attributes"
+intent = "Compute the integer quotient by discarding any fraction toward zero."
+scope = "Small integer operands only. Division by zero and overflow do not occur in this domain."
+
+[domain]
+dividend = { min = -32, max = 32 }
+divisor = [-7, -3, -2, -1, 1, 2, 3, 7]
+
+[[rules]]
+id = "R1"
+description = "Divide magnitudes and restore the sign for opposite signs."
+when = "(dividend < 0) != (divisor < 0)"
+expect = "-((-dividend if dividend < 0 else dividend) // (-divisor if divisor < 0 else divisor))"
+
+[[rules]]
+id = "R2"
+description = "Operands of the same sign give a nonnegative quotient."
+when = "otherwise"
+expect = "dividend // divisor"
+
+[[examples]]
+name = "Negative numerator truncates toward zero"
+input = { dividend = -7, divisor = 3 }
+expected = -2
+
+[[examples]]
+name = "Negative denominator"
+input = { dividend = 7, divisor = -3 }
+expected = -2
+
+[[examples]]
+name = "Two negative operands"
+input = { dividend = -7, divisor = -3 }
+expected = 2
+
+[[examples]]
+name = "Zero numerator"
+input = { dividend = 0, divisor = 3 }
+expected = 0
+
+[[examples]]
+name = "Fraction below one"
+input = { dividend = -1, divisor = 2 }
+expected = 0
+
+[[examples]]
+name = "Positive quotient"
+input = { dividend = 8, divisor = 2 }
+expected = 4

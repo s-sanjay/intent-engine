@@ -1,0 +1,41 @@
+schema = 1
+id = "lucene.packed-bytes"
+title = "Size a packed Lucene integer array"
+intent = "Determine how many bytes hold a sequence of fixed-width packed integers when adjacent values share bytes. Include a partially used last byte."
+source = "https://github.com/apache/lucene/blob/releases/lucene/9.10.0/lucene/core/src/java/org/apache/lucene/util/packed/PackedInts.java#L77"
+scope = "Lucene 9.10.0 PackedInts.Format.PACKED.byteCount using the current format version with selected widths from one to 64 bits. Counts cover just the packed data, excluding headers."
+
+[domain]
+count = { min = 0, max = 32 }
+bits = [1, 2, 3, 7, 8, 9, 15, 16, 31, 32, 63, 64]
+
+[[rules]]
+id = "R1"
+description = "Round the total occupied bit count up to a whole byte."
+when = "True"
+expect = "(count * bits + 7) // 8"
+
+[[examples]]
+name = "Empty array"
+input = { count = 0, bits = 64 }
+expected = 0
+
+[[examples]]
+name = "Eight single bits"
+input = { count = 8, bits = 1 }
+expected = 1
+
+[[examples]]
+name = "One extra bit needs another byte"
+input = { count = 3, bits = 3 }
+expected = 2
+
+[[examples]]
+name = "Cross byte boundaries repeatedly"
+input = { count = 7, bits = 9 }
+expected = 8
+
+[[examples]]
+name = "Two full-width values"
+input = { count = 2, bits = 64 }
+expected = 16

@@ -1,0 +1,47 @@
+schema = 1
+id = "postgres.substring-length"
+title = "Count characters in a substring starting before position one"
+source = "https://www.postgresql.org/docs/17/functions-string.html#FUNCTIONS-STRING-SQL"
+intent = "PostgreSQL substring counts requested positions before the first character toward the width. Return the number of characters actually extracted."
+scope = "The source has 16 copies of é. The right edge never exceeds the source. Width is nonnegative. Lengths count Unicode characters."
+
+[domain]
+start = { min = -3, max = 7 }
+width = { min = 0, max = 8 }
+
+[[rules]]
+id = "R1"
+description = "A start at or after the first character keeps the requested width."
+when = "start >= 1"
+expect = "width"
+
+[[rules]]
+id = "R2"
+description = "A start before the string consumes part or all of the width."
+when = "otherwise"
+expect = "start + width - 1 if start + width > 1 else 0"
+
+[[examples]]
+name = "The window ends before the first character"
+input = { start = -2, width = 3 }
+expected = 0
+
+[[examples]]
+name = "A negative start still reaches two characters"
+input = { start = -1, width = 4 }
+expected = 2
+
+[[examples]]
+name = "Zero start loses one character"
+input = { start = 0, width = 3 }
+expected = 2
+
+[[examples]]
+name = "First character"
+input = { start = 1, width = 3 }
+expected = 3
+
+[[examples]]
+name = "Zero width"
+input = { start = 5, width = 0 }
+expected = 0

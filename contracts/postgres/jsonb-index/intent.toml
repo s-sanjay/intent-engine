@@ -1,0 +1,58 @@
+schema = 1
+id = "postgres.jsonb-index"
+title = "Distinguish JSON null from a missing array element"
+source = "https://www.postgresql.org/docs/17/functions-json.html#FUNCTIONS-JSON-OP-TABLE"
+intent = "Use the jsonb arrow operator with a zero-based integer index. Negative indexes count from the end. Keep JSON null distinct from SQL NULL."
+scope = "The fixed JSON array is [5, null, 9]. Render each JSON value as text and label an out-of-bounds SQL NULL as missing."
+
+[domain]
+idx = { min = -5, max = 5 }
+
+[[rules]]
+id = "R1"
+description = "Zero and minus three address the first item."
+when = "idx == 0 or idx == -3"
+expect = "'5'"
+
+[[rules]]
+id = "R2"
+description = "The middle JSON null has a text representation."
+when = "idx == 1 or idx == -2"
+expect = "'null'"
+
+[[rules]]
+id = "R3"
+description = "Two and minus one address the last item."
+when = "idx == 2 or idx == -1"
+expect = "'9'"
+
+[[rules]]
+id = "R4"
+description = "Out-of-range access returns SQL NULL."
+when = "otherwise"
+expect = "'missing'"
+
+[[examples]]
+name = "Before the array"
+input = { idx = -4 }
+expected = "missing"
+
+[[examples]]
+name = "First item"
+input = { idx = 0 }
+expected = "5"
+
+[[examples]]
+name = "Last item from the end"
+input = { idx = -1 }
+expected = "9"
+
+[[examples]]
+name = "JSON null"
+input = { idx = 1 }
+expected = "null"
+
+[[examples]]
+name = "After the array"
+input = { idx = 3 }
+expected = "missing"

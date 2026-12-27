@@ -1,0 +1,63 @@
+schema = 1
+id = "sqlite.page-size"
+title = "Decode a database page size"
+source = "https://sqlite.org/fileformat.html#page_size"
+intent = "Read bytes 16 and 17 of a SQLite 3 header and return the page size in bytes."
+scope = "The caller supplies two bytes in file order. Zero is our local invalid-field sentinel. Header length, reserved space and the rest of the file are outside this contract."
+
+[domain]
+hi = { min = 0, max = 255 }
+lo = { min = 0, max = 255 }
+
+[[rules]]
+id = "PS1"
+description = "The encoded value 1 denotes the largest supported page."
+when = "hi == 0 and lo == 1"
+expect = "65536"
+
+[[rules]]
+id = "PS2"
+description = "Accept powers of two from 512 through 32768, in big-endian order."
+when = "lo == 0 and hi >= 2 and (hi & (hi - 1)) == 0"
+expect = "hi * 256"
+
+[[rules]]
+id = "PS3"
+description = "Signal an invalid field with zero."
+when = "otherwise"
+expect = "0"
+
+[[examples]]
+name = "special encoding"
+input = { hi = 0, lo = 1 }
+expected = 65536
+
+[[examples]]
+name = "smallest page"
+input = { hi = 2, lo = 0 }
+expected = 512
+
+[[examples]]
+name = "largest ordinary encoding"
+input = { hi = 128, lo = 0 }
+expected = 32768
+
+[[examples]]
+name = "below minimum"
+input = { hi = 1, lo = 0 }
+expected = 0
+
+[[examples]]
+name = "nonzero low byte"
+input = { hi = 16, lo = 1 }
+expected = 0
+
+[[examples]]
+name = "not a power of two"
+input = { hi = 3, lo = 0 }
+expected = 0
+
+[[examples]]
+name = "zero field"
+input = { hi = 0, lo = 0 }
+expected = 0

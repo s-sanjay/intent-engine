@@ -1,0 +1,46 @@
+schema = 1
+id = "postgres.numeric-round"
+title = "Round exact decimal ties away from zero"
+source = "https://www.postgresql.org/docs/17/functions-math.html#FUNCTIONS-MATH-FUNC-TABLE"
+intent = "Apply round(numeric) to a value expressed in tenths. Return the nearest integer and break ties away from zero."
+scope = "Inputs encode tenths exactly from −3.0 through 3.0. Floating-point rounding can follow a different tie rule."
+
+[domain]
+tenths = { min = -30, max = 30 }
+
+[[rules]]
+id = "R1"
+description = "Round the magnitude, then restore the negative sign."
+when = "tenths < 0"
+expect = "-((-tenths + 5) // 10)"
+
+[[rules]]
+id = "R2"
+description = "Add half a unit before discarding the tenths."
+when = "otherwise"
+expect = "(tenths + 5) // 10"
+
+[[examples]]
+name = "Negative midpoint"
+input = { tenths = -25 }
+expected = -3
+
+[[examples]]
+name = "Just above a negative midpoint"
+input = { tenths = -24 }
+expected = -2
+
+[[examples]]
+name = "Zero"
+input = { tenths = 0 }
+expected = 0
+
+[[examples]]
+name = "Below a positive midpoint"
+input = { tenths = 24 }
+expected = 2
+
+[[examples]]
+name = "Positive midpoint"
+input = { tenths = 25 }
+expected = 3

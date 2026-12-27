@@ -1,0 +1,46 @@
+schema = 1
+id = "tantivy.ascii-alnum"
+title = "Check the ASCII alphanumeric filter"
+intent = "Decide whether one raw token survives a filter that accepts only ASCII letters and digits."
+source = "https://github.com/quickwit-oss/tantivy/blob/0.22.0/src/tokenizer/alphanum_only.rs"
+scope = "Raw tokenizer with one token. The empty token is included to test universal character checks."
+
+[domain]
+token = ["", "A", "4", "A4", "ß", "猫", "é", "-", "hi!", "a_b", "١", "💡"]
+
+[[rules]]
+id = "R1"
+description = "Only these sampled tokens have all characters in the accepted set."
+when = "token == '' or token == 'A' or token == '4' or token == 'A4'"
+expect = "True"
+
+[[rules]]
+id = "R2"
+description = "Reject punctuation and non-ASCII characters."
+when = "otherwise"
+expect = "False"
+
+[[examples]]
+name = "Empty token"
+input = { token = "" }
+expected = true
+
+[[examples]]
+name = "ASCII letter"
+input = { token = "A" }
+expected = true
+
+[[examples]]
+name = "Arabic digit"
+input = { token = "١" }
+expected = false
+
+[[examples]]
+name = "Mixed letters and digits"
+input = { token = "A4" }
+expected = true
+
+[[examples]]
+name = "Punctuation"
+input = { token = "hi!" }
+expected = false

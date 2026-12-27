@@ -1,0 +1,69 @@
+schema = 1
+id = "lucene.fuzzy-edits"
+title = "Convert Lucene fuzzy similarity to an edit budget"
+intent = "Convert a FuzzyQuery similarity setting to a maximum edit distance. Zero means exact match. Fractions scale with the term length. Values of at least one specify an edit count. Cap the result at two edits."
+source = "https://github.com/apache/lucene/blob/releases/lucene/9.10.0/lucene/core/src/java/org/apache/lucene/search/FuzzyQuery.java#L254-L271"
+scope = "Local model of Lucene 9.10.0 floatToEdits for exact quarter steps only. Divide quarters by four to obtain minimumSimilarity. Length counts Unicode code points. This covers the budget calculation only, excluding automata and query matching."
+# https://github.com/apache/lucene/blob/releases/lucene/9.10.0/lucene/core/src/java/org/apache/lucene/util/automaton/LevenshteinAutomata.java#L38
+
+[domain]
+quarters = { min = 0, max = 12 }
+length = { min = 0, max = 16 }
+
+[[rules]]
+id = "R1"
+description = "A zero setting requests an exact match."
+when = "quarters == 0"
+expect = "0"
+
+[[rules]]
+id = "R2"
+description = "Below one, multiply the dissimilarity by the code point count, round down and cap at two."
+when = "0 < quarters and quarters < 4"
+expect = "2 if (4 - quarters) * length >= 8 else (4 - quarters) * length // 4"
+
+[[rules]]
+id = "R3"
+description = "At one or above, truncate the direct edit budget and cap at two."
+when = "quarters >= 4"
+expect = "2 if quarters >= 8 else quarters // 4"
+
+[[examples]]
+name = "Zero still means exact on a long term"
+input = {quarters = 0, length = 16}
+expected = 0
+
+[[examples]]
+name = "Three code points at 0.75 allow no edits"
+input = {quarters = 3, length = 3}
+expected = 0
+
+[[examples]]
+name = "Four code points at 0.75 allow one edit"
+input = {quarters = 3, length = 4}
+expected = 1
+
+[[examples]]
+name = "At 0.5 the nominal four edits hit the cap"
+input = {quarters = 2, length = 8}
+expected = 2
+
+[[examples]]
+name = "One means one edit regardless of length"
+input = {quarters = 4, length = 16}
+expected = 1
+
+[[examples]]
+name = "A direct 1.75 edit budget truncates"
+input = {quarters = 7, length = 8}
+expected = 1
+
+[[examples]]
+name = "A direct budget of three is capped"
+input = {quarters = 12, length = 8}
+expected = 2
+
+[[examples]]
+name = "Four code points at 0.25 reach the two-edit cap"
+input = {quarters = 1, length = 4}
+expected = 2

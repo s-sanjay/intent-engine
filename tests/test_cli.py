@@ -1,0 +1,79 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class CLI(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def run_cli(self, *args, status=0):
+        p = subprocess.run([sys.executable, "-B", ROOT/"bin"/"intent", *args],
+                           cwd=self.root, text=True, capture_output=True)
+        self.assertEqual(p.returncode, status, p.stderr + p.stdout[:500])
+        self.assertNotIn("Traceback", p.stderr)
+        return p.stdout
+
+    def test_init_strict_approve_drift(self):
+        self.run_cli("init", "demo.cap")
+        path = self.root/"contracts/demo/cap/intent.toml"
+        original = path.read_text()
+        self.run_cli("init", "demo.cap", status=2)
+        self.assertEqual(original, path.read_text())
+        self.run_cli("check", "--strict", status=1)
+        approved = "\n".join(line for line in original.splitlines() if not line.startswith("questions"))
+        path.write_text(approved)
+        digest = json.loads(self.run_cli("show", "demo", "--json"))["digest"]
+        self.run_cli("approve", "demo", "--digest", digest, "--reviewer", "Reviewer")
+        self.run_cli("check", "--require-approval", "--strict")
+        path.write_text(approved.replace("Example requirement", "Changed requirement"))
+        self.assertIn("stale", self.run_cli("check", status=1))
+
+    def test_input_and_output_paths(self):
+        name = "demo"
+        self.run_cli("init", name)
+        self.assertEqual(json.loads(self.run_cli("explain", name, "available=5", "--json"))["output"], 3)
+        self.assertIn("outside", self.run_cli("explain", name, "available=7", "--json", status=2))
+        self.assertIn("unknown contract", self.run_cli("show", "nomatch", "--json", status=2))
+        rows = [json.loads(row) for row in self.run_cli("export", name).splitlines()]
+        self.assertEqual(len(rows), 7)
+        self.assertEqual(rows[4], {"input": {"available": 4}, "expected": 3, "rule": "R2"})
+        self.assertEqual(json.loads(self.run_cli("export", name, "--format", "contract"))["id"], name)
+        self.assertTrue(json.loads(self.run_cli("diff", name, name, "--json"))["ok"])
+
+    def test_markdown_and_html_escaping(self):
+        text = 'A "draft"\n</script><script>alert(1)</script>\nRésumé 🚀'
+        (self.root/"idea.md").write_text(text)
+        self.run_cli("init", "demo", "--from", "idea.md")
+        report = json.loads(self.run_cli("challenge", "--json", "--html", "review.html"))
+        self.assertEqual(report["contracts"][0]["intent"], text)
+        html = (self.root/"review.html").read_text()
+        self.assertNotIn("/*__DATA__*/", html)
+        self.assertNotIn("</script><script>", html)
+        self.assertEqual(html.count("</script>"), 1)
+
+    def test_protocol_and_failure_exits(self):
+        self.run_cli("init", "demo")
+        prefix = ["compare", "demo", "--json", "--", sys.executable, "-c"]
+        script = "import json,sys\nfor line in sys.stdin: print(json.dumps({'output': min(3,json.loads(line)['available'])}))"
+        self.assertTrue(json.loads(self.run_cli(*prefix, script))["ok"])
+        result = json.loads(self.run_cli(*prefix, script.replace("min(3", "min(4"), status=1))
+        self.assertEqual(result["mismatches"], 3)
+        self.assertEqual(result["examples"][0]["input"], {"available": 4})
+        self.assertIn("missing response", self.run_cli(*prefix, "pass", status=2))
+
+    def test_real_contracts(self):
+        result = json.loads(self.run_cli("challenge", ROOT/"contracts", "--json", "--strict"))
+        reports = result["contracts"]
+        self.assertGreaterEqual({r["id"].partition(".")[0] for r in reports},
+                         {"sqlite", "kafka", "postgres", "lucene", "tantivy"})
+        self.assertGreaterEqual(len(reports), 50)
+        self.assertEqual(len({r["id"] for r in reports}), len(reports))
+        self.assertTrue(all(sum(a["inputs"] for a in r["rules"])==r["size"] for r in reports))

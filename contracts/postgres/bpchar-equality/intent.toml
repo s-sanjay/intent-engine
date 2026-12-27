@@ -1,0 +1,43 @@
+schema = 1
+id = "postgres.bpchar-equality"
+title = "Compare trailing spaces in character and text values"
+source = "https://www.postgresql.org/docs/17/datatype-character.html"
+intent = "Compare a candidate to a single lowercase a. Fixed-width character equality ignores trailing spaces. Text equality retains them."
+scope = "Use character(4) or text under the default PGlite collation. Append zero to two spaces to the candidate before comparison. Every result fits without truncation. Only ordinary spaces count as padding."
+
+[domain]
+candidate = ["a", " a", "b", ""]
+padding = [0, 1, 2]
+fixed = [true, false]
+
+[[rules]]
+id = "R1"
+description = "A fixed-width comparison accepts the right-padded variants."
+when = "fixed"
+expect = "candidate == 'a'"
+
+[[rules]]
+id = "R2"
+description = "Text comparison requires an exact match in this domain."
+when = "otherwise"
+expect = "candidate == 'a' and padding == 0"
+
+[[examples]]
+name = "Fixed width ignores padding"
+input = { candidate = "a", padding = 2, fixed = true }
+expected = true
+
+[[examples]]
+name = "Leading space matters"
+input = { candidate = " a", padding = 0, fixed = true }
+expected = false
+
+[[examples]]
+name = "Text keeps padding"
+input = { candidate = "a", padding = 1, fixed = false }
+expected = false
+
+[[examples]]
+name = "Exact text"
+input = { candidate = "a", padding = 0, fixed = false }
+expected = true

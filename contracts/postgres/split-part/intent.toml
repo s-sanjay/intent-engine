@@ -1,0 +1,49 @@
+schema = 1
+id = "postgres.split-part"
+title = "Count delimited fields from either end"
+source = "https://www.postgresql.org/docs/17/functions-string.html"
+intent = "split_part accepts positive field numbers from the start and negative field numbers from the end. An empty middle field still counts."
+scope = "Join the first and last labels with two consecutive colons and split on a single colon. Zero is excluded because it raises an error."
+
+[domain]
+first = ["solo", "Ω"]
+last = ["end", "stop"]
+field = [-4, -3, -2, -1, 1, 2, 3, 4]
+
+[[rules]]
+id = "R1"
+description = "First field from either direction."
+when = "field == 1 or field == -3"
+expect = "first"
+
+[[rules]]
+id = "R2"
+description = "Last field from either direction."
+when = "field == 3 or field == -1"
+expect = "last"
+
+[[rules]]
+id = "R3"
+description = "The empty middle field and out-of-range positions return empty text."
+when = "otherwise"
+expect = "''"
+
+[[examples]]
+name = "First from the end"
+input = { first = "Ω", last = "end", field = -3 }
+expected = "Ω"
+
+[[examples]]
+name = "Empty middle"
+input = { first = "solo", last = "stop", field = 2 }
+expected = ""
+
+[[examples]]
+name = "Last from the start"
+input = { first = "solo", last = "end", field = 3 }
+expected = "end"
+
+[[examples]]
+name = "Past the end"
+input = { first = "Ω", last = "stop", field = 4 }
+expected = ""

@@ -1,0 +1,89 @@
+schema = 1
+id = "kafka.varint-size"
+title = "Size a signed Kafka record varint"
+intent = "Determine how many bytes a signed 32-bit integer occupies in the Kafka record encoding. Each extra byte adds seven payload bits, including the sign encoded by zigzag."
+source = "https://github.com/apache/kafka/blob/3.9.0/clients/src/main/java/org/apache/kafka/common/utils/ByteUtils.java#L516"
+scope = "Kafka 3.9.0 ByteUtils.sizeOfVarint on the signed boundaries of all five encodings. This measures an integer field in isolation."
+
+[domain]
+value = [-2147483648, -134217729, -134217728, -1048577, -1048576, -8193, -8192, -65, -64, -1, 0, 63, 64, 8191, 8192, 1048575, 1048576, 134217727, 134217728, 2147483647]
+
+[[rules]]
+id = "R1"
+description = "A signed seven-bit value fits in one byte."
+when = "-64 <= value <= 63"
+expect = "1"
+
+[[rules]]
+id = "R2"
+description = "The remaining signed fourteen-bit values fit in two bytes."
+when = "-8192 <= value < -64 or 63 < value <= 8191"
+expect = "2"
+
+[[rules]]
+id = "R3"
+description = "The remaining signed twenty-one-bit values fit in three bytes."
+when = "-1048576 <= value < -8192 or 8191 < value <= 1048575"
+expect = "3"
+
+[[rules]]
+id = "R4"
+description = "The remaining signed twenty-eight-bit values fit in four bytes."
+when = "-134217728 <= value < -1048576 or 1048575 < value <= 134217727"
+expect = "4"
+
+[[rules]]
+id = "R5"
+description = "The widest signed integers need a fifth byte."
+when = "otherwise"
+expect = "5"
+
+[[examples]]
+name = "Smallest single-byte value"
+input = { value = -64 }
+expected = 1
+
+[[examples]]
+name = "Largest single-byte value"
+input = { value = 63 }
+expected = 1
+
+[[examples]]
+name = "Lower two-byte limit"
+input = { value = -8192 }
+expected = 2
+
+[[examples]]
+name = "Upper two-byte limit"
+input = { value = 8191 }
+expected = 2
+
+[[examples]]
+name = "Lower three-byte limit"
+input = { value = -1048576 }
+expected = 3
+
+[[examples]]
+name = "Upper three-byte limit"
+input = { value = 1048575 }
+expected = 3
+
+[[examples]]
+name = "Lower four-byte limit"
+input = { value = -134217728 }
+expected = 4
+
+[[examples]]
+name = "Upper four-byte limit"
+input = { value = 134217727 }
+expected = 4
+
+[[examples]]
+name = "First positive five-byte value"
+input = { value = 134217728 }
+expected = 5
+
+[[examples]]
+name = "Minimum signed integer"
+input = { value = -2147483648 }
+expected = 5

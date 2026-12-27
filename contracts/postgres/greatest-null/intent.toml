@@ -1,0 +1,42 @@
+schema = 1
+id = "postgres.greatest-null"
+title = "Keep a known floor when the other score is NULL"
+source = "https://www.postgresql.org/docs/17/functions-conditional.html#FUNCTIONS-GREATEST-LEAST"
+intent = "PostgreSQL GREATEST ignores a missing score and always returns at least the supplied floor."
+scope = "Only the first argument is nullable. The adapter decodes −99 as SQL NULL before comparing int4 scores."
+
+[domain]
+score = [-99, -5, -1, 0, 1, 8]
+floor_score = [-101, -5, 0, 2, 10]
+
+[[rules]]
+id = "R1"
+description = "A NULL cannot displace the known floor."
+when = "score == -99"
+expect = "floor_score"
+
+[[rules]]
+id = "R2"
+description = "Use the greater of two present scores."
+when = "otherwise"
+expect = "score if score > floor_score else floor_score"
+
+[[examples]]
+name = "Missing score even when sentinel exceeds floor"
+input = { score = -99, floor_score = -101 }
+expected = -101
+
+[[examples]]
+name = "Floor wins"
+input = { score = -1, floor_score = 0 }
+expected = 0
+
+[[examples]]
+name = "Score wins"
+input = { score = 8, floor_score = 2 }
+expected = 8
+
+[[examples]]
+name = "Tie"
+input = { score = 0, floor_score = 0 }
+expected = 0

@@ -1,0 +1,59 @@
+schema = 1
+id = "sqlite.not-in"
+title = "Evaluate NOT IN with NULL and empty sets"
+source = "https://sqlite.org/lang_expr.html#the_in_and_not_in_operators"
+intent = "Decide whether a value is absent from a subquery that can contain 2, NULL, both or neither."
+scope = "The value -1 encodes SQL NULL. The result labels true, false and unknown encode SQL 1, 0 and NULL respectively."
+
+[domain]
+value = { min = -1, max = 5 }
+include_two = [false, true]
+include_null = [false, true]
+
+[[rules]]
+id = "R1"
+description = "An empty right side makes NOT IN true even for a NULL left side."
+when = "not include_two and not include_null"
+expect = "'true'"
+
+[[rules]]
+id = "R2"
+description = "A definite match makes NOT IN false even if NULL is present."
+when = "include_two and value == 2"
+expect = "'false'"
+
+[[rules]]
+id = "R3"
+description = "For other nonempty sets, a NULL on either side makes the answer unknown."
+when = "otherwise"
+expect = "'unknown' if value == -1 or include_null else 'true'"
+
+[[examples]]
+name = "NULL against an empty set"
+input = { value = -1, include_two = false, include_null = false }
+expected = "true"
+
+[[examples]]
+name = "Definite match overrides a NULL"
+input = { value = 2, include_two = true, include_null = true }
+expected = "false"
+
+[[examples]]
+name = "An unmatched value with a NULL present"
+input = { value = 3, include_two = true, include_null = true }
+expected = "unknown"
+
+[[examples]]
+name = "An unmatched value without NULL"
+input = { value = 3, include_two = true, include_null = false }
+expected = "true"
+
+[[examples]]
+name = "NULL on the left"
+input = { value = -1, include_two = true, include_null = false }
+expected = "unknown"
+
+[[examples]]
+name = "Only NULL on the right"
+input = { value = 2, include_two = false, include_null = true }
+expected = "unknown"

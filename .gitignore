@@ -1,0 +1,16 @@
+__pycache__/
+*.egg-info/
+.venv/
+build/
+dist/
+.intent/
+*.approval.json
+review.html
+node_modules/
+*.jar
+*.py[cod]
+.env
+.env.*
+*.db
+*.sqlite
+.DS_Store

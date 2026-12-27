@@ -1,0 +1,36 @@
+schema = 1
+id = "kafka.producer-sequence"
+title = "Advance a Kafka producer sequence"
+intent = "Compute the sequence after a batch increment. The next sequence after the largest nonnegative signed integer is zero."
+source = "https://github.com/apache/kafka/blob/3.9.0/clients/src/main/java/org/apache/kafka/common/record/DefaultRecordBatch.java#L555"
+scope = "Kafka 3.9.0 DefaultRecordBatch.incrementSequence with nonnegative starting sequences and increments. Producer epochs and missing-sequence sentinels are outside this check."
+
+[domain]
+sequence = [0, 1, 127, 65535, 1073741824, 2147483631, 2147483646, 2147483647]
+increment = [0, 1, 2, 3, 16, 17, 1000, 2147483647]
+
+[[rules]]
+id = "R1"
+description = "Reduce the advanced sequence modulo the number of valid sequence IDs."
+when = "True"
+expect = "(sequence + increment) % 2147483648"
+
+[[examples]]
+name = "Ordinary advance"
+input = { sequence = 127, increment = 2 }
+expected = 129
+
+[[examples]]
+name = "Stay at the maximum"
+input = { sequence = 2147483647, increment = 0 }
+expected = 2147483647
+
+[[examples]]
+name = "Wrap to zero"
+input = { sequence = 2147483647, increment = 1 }
+expected = 0
+
+[[examples]]
+name = "Retain the excess after a wrap"
+input = { sequence = 2147483646, increment = 3 }
+expected = 1

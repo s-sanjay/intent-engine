@@ -1,0 +1,43 @@
+schema = 1
+id = "kafka.quota"
+title = "Check a Kafka metric against a quota"
+intent = "Decide whether a measured value satisfies a configured upper or lower quota. A value at the bound is acceptable in both directions."
+source = "https://github.com/apache/kafka/blob/3.9.0/clients/src/main/java/org/apache/kafka/common/metrics/Quota.java#L48"
+scope = "Kafka 3.9.0 Quota.acceptable on small integral metric values exactly representable as doubles. Sampling and throttle durations are outside this check."
+
+[domain]
+bound = [0, 1, 5, 10, 20]
+value = { min = 0, max = 24 }
+upper = [true, false]
+
+[[rules]]
+id = "R1"
+description = "An upper quota permits values at or below the bound."
+when = "upper"
+expect = "value <= bound"
+
+[[rules]]
+id = "R2"
+description = "A lower quota permits values at or above the bound."
+when = "otherwise"
+expect = "value >= bound"
+
+[[examples]]
+name = "Exactly at an upper quota"
+input = { bound = 5, value = 5, upper = true }
+expected = true
+
+[[examples]]
+name = "Above an upper quota"
+input = { bound = 5, value = 6, upper = true }
+expected = false
+
+[[examples]]
+name = "Exactly at a lower quota"
+input = { bound = 10, value = 10, upper = false }
+expected = true
+
+[[examples]]
+name = "Below a lower quota"
+input = { bound = 10, value = 9, upper = false }
+expected = false

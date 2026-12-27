@@ -1,0 +1,64 @@
+schema = 1
+id = "tantivy.lowercase"
+title = "Preserve per-character Unicode casing"
+intent = "Lowercase each scalar in a raw token independently, including the final Greek sigma."
+source = "https://github.com/quickwit-oss/tantivy/blob/0.22.0/src/tokenizer/lower_caser.rs"
+scope = "A few non-ASCII casing decisions. This does not prescribe Unicode normalization."
+
+[domain]
+token = ["Σ", "ΟΣ", "İ", "É", "ß", "123", "猫", ""]
+
+[[rules]]
+id = "R1"
+description = "Lowercase capital sigma."
+when = "token == 'Σ'"
+expect = "'σ'"
+
+[[rules]]
+id = "R2"
+description = "Apply the same mapping at the end of a word."
+when = "token == 'ΟΣ'"
+expect = "'οσ'"
+
+[[rules]]
+id = "R3"
+description = "Preserve the dot in the lowercase expansion."
+when = "token == 'İ'"
+expect = "'i̇'"
+
+[[rules]]
+id = "R4"
+description = "Retain the accent."
+when = "token == 'É'"
+expect = "'é'"
+
+[[rules]]
+id = "R5"
+description = "The other tokens remain unchanged."
+when = "otherwise"
+expect = "token"
+
+[[examples]]
+name = "Sigma"
+input = { token = "Σ" }
+expected = "σ"
+
+[[examples]]
+name = "Word ending"
+input = { token = "ΟΣ" }
+expected = "οσ"
+
+[[examples]]
+name = "Dotted I"
+input = { token = "İ" }
+expected = "i̇"
+
+[[examples]]
+name = "Accent"
+input = { token = "É" }
+expected = "é"
+
+[[examples]]
+name = "Sharp s"
+input = { token = "ß" }
+expected = "ß"

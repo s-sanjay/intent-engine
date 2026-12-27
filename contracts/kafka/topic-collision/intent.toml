@@ -1,0 +1,31 @@
+schema = 1
+id = "kafka.topic-collision"
+title = "Detect Kafka topic-name collisions in metrics"
+intent = "Compare two topic names built from orders, a separator and eu. Period and underscore share a metrics name, while a hyphen stays distinct."
+source = "https://github.com/apache/kafka/blob/3.9.0/clients/src/main/java/org/apache/kafka/common/internals/Topic.java#L109"
+scope = "Kafka 3.9.0 Topic.hasCollision for the nine pairings of orders.eu, orders_eu and orders-eu. Equal names also return true. This checks normalized equality only."
+
+[domain]
+left = [".", "_", "-"]
+right = [".", "_", "-"]
+
+[[rules]]
+id = "R1"
+description = "The names coincide exactly when both use a hyphen or neither does."
+when = "True"
+expect = "(left == '-') == (right == '-')"
+
+[[examples]]
+name = "Period and underscore merge"
+input = { left = ".", right = "_" }
+expected = true
+
+[[examples]]
+name = "Hyphen and period remain distinct"
+input = { left = "-", right = "." }
+expected = false
+
+[[examples]]
+name = "Identical hyphenated names"
+input = { left = "-", right = "-" }
+expected = true

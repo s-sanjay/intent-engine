@@ -1,0 +1,226 @@
+{
+  "schema": "zerolang-proof-receipt-v2",
+  "lowering": "x64-ir-v1",
+  "ir_schema": "zerolang-ir-x64-v1",
+  "ok": true,
+  "verdict": "PROVED",
+  "target": "linux-x86_64",
+  "code": "ok",
+  "proof_mode": "full",
+  "profile": "zerolang-func-v2",
+  "code_bytes": 44,
+  "insn_count": 17,
+  "code_sha256": "sha256:0707e0fe18dd4759dcd30341776c9631eed7d2eb60188bfcf32c63b457717165",
+  "code_va": null,
+  "rodata_va": null,
+  "rodata_offset": null,
+  "rodata_bytes": null,
+  "rodata_sha256": null,
+  "elf_segment_align": null,
+  "contract_sha256": null,
+  "spec_sha256": "sha256:e7d4d3e516f497b0b4a3d2aa768fc3a64ee5c85aed86675cb0cf214c43a7549a",
+  "hints_sha256": "sha256:502b2e1d6ec32bedf615f491da5b2653114b64b5c35c594489f463116e83280d",
+  "vc_set_sha256": "sha256:f4121855dd3f3266fe7cf9b803258f2d9a7993caa2e02c80902c8ab206dfab2f",
+  "solved_query_set_sha256": "sha256:4896b1e3b83386508ed41fb869e872d225c2d1f43762fbee6f57fab54662ae05",
+  "solver": "z3",
+  "solver_version": "Z3 version 5.5.0 - 64 bit",
+  "solver_mode": "single",
+  "solver_binary_sha256": "sha256:da6ff4e0768c4deb4fff02b9feb77d7f0a300fcef85dccb96dff896330e874fa",
+  "solver_trusted": false,
+  "secondary_solver": null,
+  "secondary_solver_version": null,
+  "crosscheck": {
+    "enabled": false,
+    "agreed": 0,
+    "disagreed": 0,
+    "ineligible": 0
+  },
+  "rlimit": null,
+  "cache": {
+    "enabled": true,
+    "hit": false,
+    "key": "sha256:6b89fb1f279c534de3a695fa240ac212c20c297fa8c87d72cff62f8a3486865c"
+  },
+  "counterexample": null,
+  "vcs": [
+    {
+      "name": "vc_non_vacuity",
+      "kind": "non_vacuity",
+      "status": "sat",
+      "ms": 187,
+      "sha256": "sha256:39689cf21be4f40540fc16b346e70a387eb2a99dbd42ba5cfaa900be874e88f6",
+      "reduction_checked": false,
+      "reduction_status": "none",
+      "solved_query_digests": [
+        "sha256:39689cf21be4f40540fc16b346e70a387eb2a99dbd42ba5cfaa900be874e88f6"
+      ]
+    },
+    {
+      "name": "vc_entry_0_ret",
+      "kind": "proof",
+      "status": "unsat",
+      "ms": 238,
+      "sha256": "sha256:ae2362a3b0eb6b952e6d8c9e664fa7d8964800871cd3e5c86f1a9468c12ab2c7",
+      "reduction_checked": false,
+      "reduction_status": "none",
+      "solved_query_digests": [
+        "sha256:ae2362a3b0eb6b952e6d8c9e664fa7d8964800871cd3e5c86f1a9468c12ab2c7"
+      ]
+    },
+    {
+      "name": "vc_entry_1_ret",
+      "kind": "proof",
+      "status": "unsat",
+      "ms": 270,
+      "sha256": "sha256:bb59d3aa1b62fd858f45b1235eea4ba55a50bcf5d4c51571bf5828380a5fe4d6",
+      "reduction_checked": false,
+      "reduction_status": "none",
+      "solved_query_digests": [
+        "sha256:bb59d3aa1b62fd858f45b1235eea4ba55a50bcf5d4c51571bf5828380a5fe4d6"
+      ]
+    },
+    {
+      "name": "vc_entry_2_ret",
+      "kind": "proof",
+      "status": "unsat",
+      "ms": 207,
+      "sha256": "sha256:655cd0c9696c0161ce54fad08a80f61a508e733724c6f92b7d76e985726f9634",
+      "reduction_checked": false,
+      "reduction_status": "none",
+      "solved_query_digests": [
+        "sha256:655cd0c9696c0161ce54fad08a80f61a508e733724c6f92b7d76e985726f9634"
+      ]
+    },
+    {
+      "name": "vc_entry_3_ret",
+      "kind": "proof",
+      "status": "unsat",
+      "ms": 122,
+      "sha256": "sha256:4fda6f82b244f1d87beb0d59de48653abfac2cd8541e8198dfc003b793a40408",
+      "reduction_checked": false,
+      "reduction_status": "none",
+      "solved_query_digests": [
+        "sha256:4fda6f82b244f1d87beb0d59de48653abfac2cd8541e8198dfc003b793a40408"
+      ]
+    }
+  ],
+  "solved_queries": [
+    {
+      "vc_name": "vc_non_vacuity",
+      "role": "non_vacuity",
+      "part_index": null,
+      "query_sha256": "sha256:39689cf21be4f40540fc16b346e70a387eb2a99dbd42ba5cfaa900be874e88f6",
+      "solver": "z3",
+      "status": "sat",
+      "ms": 187,
+      "reduction_checked": false,
+      "callee_target": null
+    },
+    {
+      "vc_name": "vc_entry_0_ret",
+      "role": "original",
+      "part_index": null,
+      "query_sha256": "sha256:ae2362a3b0eb6b952e6d8c9e664fa7d8964800871cd3e5c86f1a9468c12ab2c7",
+      "solver": "z3",
+      "status": "unsat",
+      "ms": 238,
+      "reduction_checked": false,
+      "callee_target": null
+    },
+    {
+      "vc_name": "vc_entry_1_ret",
+      "role": "original",
+      "part_index": null,
+      "query_sha256": "sha256:bb59d3aa1b62fd858f45b1235eea4ba55a50bcf5d4c51571bf5828380a5fe4d6",
+      "solver": "z3",
+      "status": "unsat",
+      "ms": 270,
+      "reduction_checked": false,
+      "callee_target": null
+    },
+    {
+      "vc_name": "vc_entry_2_ret",
+      "role": "original",
+      "part_index": null,
+      "query_sha256": "sha256:655cd0c9696c0161ce54fad08a80f61a508e733724c6f92b7d76e985726f9634",
+      "solver": "z3",
+      "status": "unsat",
+      "ms": 207,
+      "reduction_checked": false,
+      "callee_target": null
+    },
+    {
+      "vc_name": "vc_entry_3_ret",
+      "role": "original",
+      "part_index": null,
+      "query_sha256": "sha256:4fda6f82b244f1d87beb0d59de48653abfac2cd8541e8198dfc003b793a40408",
+      "solver": "z3",
+      "status": "unsat",
+      "ms": 122,
+      "reduction_checked": false,
+      "callee_target": null
+    }
+  ],
+  "side_channel": {
+    "checked": false
+  },
+  "subject": {
+    "image_sha256": "sha256:0707e0fe18dd4759dcd30341776c9631eed7d2eb60188bfcf32c63b457717165",
+    "slice_offset": 0,
+    "slice_length": 44,
+    "wasm_func_index": null,
+    "fragment_exits": []
+  },
+  "path_coverage": {
+    "mode": "entry-witness",
+    "feasible_insns": [
+      0,
+      4,
+      7,
+      11,
+      13,
+      16,
+      18,
+      23,
+      25,
+      27,
+      30,
+      32,
+      34,
+      35,
+      37,
+      38,
+      43
+    ],
+    "feasible_arms": [
+      {
+        "image_offset": 16,
+        "arm": 0
+      },
+      {
+        "image_offset": 16,
+        "arm": 1
+      },
+      {
+        "image_offset": 23,
+        "arm": 0
+      },
+      {
+        "image_offset": 23,
+        "arm": 1
+      },
+      {
+        "image_offset": 32,
+        "arm": 0
+      },
+      {
+        "image_offset": 32,
+        "arm": 1
+      }
+    ],
+    "infeasible_arms": [],
+    "unknown_arms": []
+  },
+  "seal": null,
+  "experimental": "prove"
+}

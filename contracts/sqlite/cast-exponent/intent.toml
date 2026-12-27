@@ -1,0 +1,31 @@
+schema = 1
+id = "sqlite.cast-exponent"
+title = "Cast scientific notation directly to INTEGER"
+source = "https://sqlite.org/lang_expr.html#cast_expressions"
+intent = "Read the integer prefix of a decimal string with an explicit exponent. The exponent does not scale the result of a direct INTEGER cast."
+scope = "The input text joins a small integer mantissa, a lowercase e and an integer exponent. Other numeric casts and SQL numeric literals are separate behaviors."
+
+[domain]
+mantissa = { min = -20, max = 20 }
+exponent = { min = -6, max = 6 }
+
+[[rules]]
+id = "R1"
+description = "The integer prefix ends at the e."
+when = "True"
+expect = "mantissa"
+
+[[examples]]
+name = "Positive exponent does not append zeroes"
+input = { mantissa = 12, exponent = 3 }
+expected = 12
+
+[[examples]]
+name = "Negative exponent on negative text"
+input = { mantissa = -9, exponent = -2 }
+expected = -9
+
+[[examples]]
+name = "Zero mantissa"
+input = { mantissa = 0, exponent = 6 }
+expected = 0

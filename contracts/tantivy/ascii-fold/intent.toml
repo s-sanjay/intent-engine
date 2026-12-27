@@ -1,0 +1,64 @@
+schema = 1
+id = "tantivy.ascii-fold"
+title = "Fold precomposed accents and expansions"
+intent = "Replace supported characters with their ASCII expansions, leaving an unsupported combining mark unchanged."
+source = "https://github.com/quickwit-oss/tantivy/blob/0.22.0/src/tokenizer/ascii_folding_filter.rs"
+scope = "No normalization step. Each input is one raw token. The two spellings of café have different scalar sequences."
+
+[domain]
+token = ["café", "café", "ß", "naïve", "İ", "CAT", "猫", ""]
+
+[[rules]]
+id = "R1"
+description = "Fold precomposed acute accent."
+when = "token == 'café'"
+expect = "'cafe'"
+
+[[rules]]
+id = "R2"
+description = "Expand sharp s."
+when = "token == 'ß'"
+expect = "'ss'"
+
+[[rules]]
+id = "R3"
+description = "Fold diaeresis."
+when = "token == 'naïve'"
+expect = "'naive'"
+
+[[rules]]
+id = "R4"
+description = "Uppercase dotted I loses the dot."
+when = "token == 'İ'"
+expect = "'I'"
+
+[[rules]]
+id = "R5"
+description = "Leave unmatched input unchanged."
+when = "otherwise"
+expect = "token"
+
+[[examples]]
+name = "Precomposed"
+input = { token = "café" }
+expected = "cafe"
+
+[[examples]]
+name = "Combining accent"
+input = { token = "café" }
+expected = "café"
+
+[[examples]]
+name = "Expansion"
+input = { token = "ß" }
+expected = "ss"
+
+[[examples]]
+name = "Diaeresis"
+input = { token = "naïve" }
+expected = "naive"
+
+[[examples]]
+name = "Uppercase"
+input = { token = "İ" }
+expected = "I"
