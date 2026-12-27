@@ -1,0 +1,245 @@
+schema = 1
+id = "sqlite.substr"
+title = "Three-argument SQLite substr on TEXT"
+intent = "Return exactly the Unicode scalars covered by a signed interval, clipped to the text before its first NUL."
+source = "Observed with Python sqlite3, SQLite 3.53.1, SELECT substr(?, ?, ?) in original.py."
+scope = "Sample of non-null strings (empty or three scalars before NUL) and signed integer starts and lengths in [-10000, 10000]. Excludes BLOB, NULL, coercion, surrogate code points and omitted length."
+questions = []
+
+[domain]
+text = ["", "\u0000x", "abc", "😀e\u0301", "a漢🙂\u0000z"]
+start = [-10000,-9999,-9998,-5,-4,-3,-2,-1,0,1,2,3,4,5,9998,9999,10000]
+length = [-10000,-9999,-9998,-5,-4,-3,-2,-1,0,1,2,3,4,5,9998,9999,10000]
+
+# For the nonempty prefixes the scalar positions are 1, 2 and 3.
+# A negative start counts back from 4. A start of zero is just before 1.
+# The interval is [anchor + min(length, 0), anchor + max(length, 0)).
+# Each rule identifies exactly one nonempty intersection with [1,4).
+[[rules]]
+id = "First"
+description = "Position 1 only."
+when = """text != '' and text != '\\x00x' and \
+(start if start >= 0 else start + 4) + (length if length < 0 else 0) <= 1 and \
+(start if start >= 0 else start + 4) + (length if length > 0 else 0) == 2"""
+expect = "'😀' if text == '😀é' else 'a'"
+
+[[rules]]
+id = "Prefix"
+description = "Positions 1 and 2."
+when = """text != '' and text != '\\x00x' and \
+(start if start >= 0 else start + 4) + (length if length < 0 else 0) <= 1 and \
+(start if start >= 0 else start + 4) + (length if length > 0 else 0) == 3"""
+expect = "'ab' if text == 'abc' else '😀e' if text == '😀é' else 'a漢'"
+
+[[rules]]
+id = "Whole"
+description = "All three positions, excluding NUL and anything following it."
+when = """text != '' and text != '\\x00x' and \
+(start if start >= 0 else start + 4) + (length if length < 0 else 0) <= 1 and \
+(start if start >= 0 else start + 4) + (length if length > 0 else 0) >= 4"""
+expect = "'a漢🙂' if text == 'a漢🙂\\x00z' else text"
+
+[[rules]]
+id = "Middle"
+description = "Position 2 only."
+when = """text != '' and text != '\\x00x' and \
+(start if start >= 0 else start + 4) + (length if length < 0 else 0) == 2 and \
+(start if start >= 0 else start + 4) + (length if length > 0 else 0) == 3"""
+expect = "'b' if text == 'abc' else 'e' if text == '😀é' else '漢'"
+
+[[rules]]
+id = "Suffix"
+description = "Positions 2 and 3."
+when = """text != '' and text != '\\x00x' and \
+(start if start >= 0 else start + 4) + (length if length < 0 else 0) == 2 and \
+(start if start >= 0 else start + 4) + (length if length > 0 else 0) >= 4"""
+expect = "'bc' if text == 'abc' else 'é' if text == '😀é' else '漢🙂'"
+
+[[rules]]
+id = "Last"
+description = "Position 3 only."
+when = """text != '' and text != '\\x00x' and \
+(start if start >= 0 else start + 4) + (length if length < 0 else 0) == 3 and \
+(start if start >= 0 else start + 4) + (length if length > 0 else 0) >= 4"""
+expect = "'c' if text == 'abc' else '\\u0301' if text == '😀é' else '🙂'"
+
+[[rules]]
+id = "Empty"
+description = "No positions are covered, or the text prefix is empty."
+when = "otherwise"
+expect = "''"
+
+[[examples]]
+name = "Empty string"
+input = { text = "", start = 1, length = 3 }
+expected = ""
+
+[[examples]]
+name = "Leading NUL"
+input = { text = "\u0000x", start = 1, length = 3 }
+expected = ""
+
+[[examples]]
+name = "Start minus one"
+input = { text = "abc", start = -1, length = 2 }
+expected = "c"
+
+[[examples]]
+name = "Position zero consumes one unit"
+input = { text = "abc", start = 0, length = 2 }
+expected = "a"
+
+[[examples]]
+name = "First position includes both requested scalars"
+input = { text = "abc", start = 1, length = 2 }
+expected = "ab"
+
+[[examples]]
+name = "Zero length"
+input = { text = "abc", start = 2, length = 0 }
+expected = ""
+
+[[examples]]
+name = "Zero length at a negative start"
+input = { text = "abc", start = -2, length = 0 }
+expected = ""
+
+[[examples]]
+name = "Two positions from zero"
+input = { text = "abc", start = 0, length = 3 }
+expected = "ab"
+
+[[examples]]
+name = "All three from zero"
+input = { text = "abc", start = 0, length = 4 }
+expected = "abc"
+
+[[examples]]
+name = "Suffix via negative start"
+input = { text = "abc", start = -2, length = 2 }
+expected = "bc"
+
+[[examples]]
+name = "Last scalar via negative length"
+input = { text = "abc", start = 4, length = -1 }
+expected = "c"
+
+[[examples]]
+name = "Negative length precedes position"
+input = { text = "abc", start = 3, length = -1 }
+expected = "b"
+
+[[examples]]
+name = "Negative length excludes position one"
+input = { text = "abc", start = 1, length = -1 }
+expected = ""
+
+[[examples]]
+name = "Negative length from the right"
+input = { text = "abc", start = -1, length = -1 }
+expected = "b"
+
+[[examples]]
+name = "One before left edge"
+input = { text = "abc", start = -4, length = 1 }
+expected = ""
+
+[[examples]]
+name = "Before left edge with overlap"
+input = { text = "abc", start = -4, length = 2 }
+expected = "a"
+
+[[examples]]
+name = "Exactly left edge"
+input = { text = "abc", start = -3, length = 1 }
+expected = "a"
+
+[[examples]]
+name = "One after left edge"
+input = { text = "abc", start = -2, length = 1 }
+expected = "b"
+
+[[examples]]
+name = "Last scalar"
+input = { text = "abc", start = 3, length = 1 }
+expected = "c"
+
+[[examples]]
+name = "One beyond right edge"
+input = { text = "abc", start = 4, length = 1 }
+expected = ""
+
+[[examples]]
+name = "Back from beyond right edge"
+input = { text = "abc", start = 5, length = -3 }
+expected = "bc"
+
+[[examples]]
+name = "Most negative start"
+input = { text = "abc", start = -10000, length = 10000 }
+expected = "abc"
+
+[[examples]]
+name = "Largest start"
+input = { text = "abc", start = 10000, length = -10000 }
+expected = "abc"
+
+[[examples]]
+name = "Astral scalar"
+input = { text = "😀é", start = 1, length = 1 }
+expected = "😀"
+
+[[examples]]
+name = "Astral plus base"
+input = { text = "😀é", start = 1, length = 2 }
+expected = "😀e"
+
+[[examples]]
+name = "Combining mark alone"
+input = { text = "😀é", start = -1, length = 1 }
+expected = "́"
+
+[[examples]]
+name = "Base alone"
+input = { text = "😀é", start = -2, length = 1 }
+expected = "e"
+
+[[examples]]
+name = "Decomposed sequence"
+input = { text = "😀é", start = 2, length = 2 }
+expected = "é"
+
+[[examples]]
+name = "Full decomposed text"
+input = { text = "😀é", start = 1, length = 3 }
+expected = "😀é"
+
+[[examples]]
+name = "NUL terminates forward extraction"
+input = { text = "a漢🙂\u0000z", start = 1, length = 10000 }
+expected = "a漢🙂"
+
+[[examples]]
+name = "Negative indexing stops at NUL"
+input = { text = "a漢🙂\u0000z", start = -1, length = 1 }
+expected = "🙂"
+
+[[examples]]
+name = "CJK middle"
+input = { text = "a漢🙂\u0000z", start = 2, length = 1 }
+expected = "漢"
+
+[[examples]]
+name = "CJK and emoji"
+input = { text = "a漢🙂\u0000z", start = 2, length = 3 }
+expected = "漢🙂"
+
+[[examples]]
+name = "Before final emoji"
+input = { text = "a漢🙂\u0000z", start = -1, length = -2 }
+expected = "a漢"
+
+[[examples]]
+name = "Leftmost before NUL"
+input = { text = "a漢🙂\u0000z", start = 2, length = -1 }
+expected = "a"

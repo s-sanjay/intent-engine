@@ -1,0 +1,28 @@
+schema = 1
+id = "sqlite.substr-separators"
+title = "Preserve a Unicode separator inside a JSON string"
+intent = "The second character in the text must survive the round trip through the adapter."
+source = "SELECT substr(?, 2, 1) using SQLite 3.53.1 in original.py"
+scope = "Two three-character strings. The input line ends at LF. The separator in the middle belongs to the data."
+questions = []
+
+[domain]
+text = ["A\u2028B", "A\u2029B"]
+start = [2]
+length = [1]
+
+[[rules]]
+id = "Middle"
+description = "Return the middle character verbatim."
+when = "otherwise"
+expect = "'\\u2028' if text == 'A\\u2028B' else '\\u2029'"
+
+[[examples]]
+name = "Line separator"
+input = { text = "A\u2028B", start = 2, length = 1 }
+expected = "\u2028"
+
+[[examples]]
+name = "Paragraph separator"
+input = { text = "A\u2029B", start = 2, length = 1 }
+expected = "\u2029"

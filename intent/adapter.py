@@ -9,7 +9,7 @@ class AdapterError(ValueError):
     """The adapter could not run or did not return a valid result."""
 
 
-def _unique_keys(pairs):
+def unique_keys(pairs):
     obj = {}
     for key, value in pairs:
         if key in obj:
@@ -19,7 +19,7 @@ def _unique_keys(pairs):
 
 
 def _read_output(line: bytes) -> object:
-    obj = json.loads(line.decode("utf-8"), object_pairs_hook=_unique_keys)
+    obj = json.loads(line.decode("utf-8"), object_pairs_hook=unique_keys)
     if isinstance(obj, dict):
         if obj.keys() == {"error"} and isinstance(obj["error"], str):
             raise ValueError(f"adapter reported {obj['error']!r}")

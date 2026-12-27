@@ -9,6 +9,7 @@ import shlex
 import sys
 
 from . import __version__, demo
+from .adapter import unique_keys
 from .core import Contract, ID, require
 from .review import approve, diff, inspect, write_report, compare_adapter
 
@@ -38,7 +39,9 @@ def parser():
         p.add_argument("--html", type=Path, metavar="REPORT.html", help="write an offline review report")
     command("show", "inspect the contract, evidence and review digest")
     p = command("explain", "explain one input, for example hi=0 lo=1")
-    p.add_argument("pairs", nargs="+", metavar="NAME=VALUE")
+    p.add_argument("pairs", nargs="*", metavar="NAME=VALUE")
+    p.add_argument("--input-json", metavar="OBJECT",
+                   help="supply the entire input as a JSON object instead of NAME=VALUE pairs")
     p = command("compare", "compare a trusted local adapter over all inputs")
     p.usage = "intent compare TARGET [--json] [--timeout SECONDS] -- PROGRAM [ARGS ...]"
     p.add_argument("--timeout", type=float, default=15)
@@ -112,7 +115,16 @@ def scaffold(args):
     print(f"Created {path}\nReplace the example rules and resolve questions, then run intent check {args.name} --strict")
 
 
-def inputs(c, pairs):
+def inputs(c, pairs, input_json=None):
+    if input_json is not None:
+        require(not pairs, "use either NAME=VALUE pairs or --input-json")
+        try:
+            row = json.loads(input_json, object_pairs_hook=unique_keys)
+        except RecursionError as exc:
+            raise ValueError("input JSON is nested too deeply") from exc
+        c.validate(row)
+        return row
+    require(pairs, "supply NAME=VALUE pairs or --input-json")
     row = {}
     for pair in pairs:
         name, sep, raw = pair.partition("=")
@@ -130,15 +142,25 @@ def inputs(c, pairs):
 
 
 def js(data):
-    return json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    # Keep JSON Lines and diagnostics intact in readers using Unicode line boundaries.
+    return text.replace("\x85", r"\u0085").replace("\u2028", r"\u2028").replace("\u2029", r"\u2029")
 
 
 def replay(name, row):
+    # A process argument cannot contain NUL. Keep multiline values copyable too.
+    if any(isinstance(v, str) and not v.isprintable() for v in row.values()):
+        return shlex.join(["intent", "explain", name, "--input-json", js(row)])
     return shlex.join(["intent", "explain", name, *(f"{k}={v if type(v) is str else js(v)}"
                                                     for k, v in row.items())])
 
 
-def details(r, verbose=False):
+def replay_target(c, target):
+    # An explicit path can point outside contracts/ or shadow a local ID.
+    return str(c.path) if target and c.path.is_relative_to(target) else c.id
+
+
+def details(r, target, verbose=False):
     label = "FAIL" if not r["ok"] else "WARN" if r["warnings"] else "PASS"
     if sys.stdout.isatty() and "NO_COLOR" not in os.environ:
         color = {"FAIL": 31, "WARN": 33, "PASS": 32}[label]
@@ -160,7 +182,7 @@ def details(r, verbose=False):
     for issue in r["issues"]:
         print("        ×", issue["message"])
         if issue["input"]:
-            print("          ", replay(r["id"], issue["input"]))
+            print("          ", replay(target, issue["input"]))
     if r["errors"] > len(r["issues"]):
         print(f"        … {r['errors'] - len(r['issues'])} additional errors")
     for message in r["warnings"] + r["blockers"]:
@@ -173,12 +195,14 @@ def details(r, verbose=False):
             if m["status"] == "survived":
                 print(f"        {m['rule']}  {m['change']}   {js(m['input'])} → {js(m['original'])}"
                       f" vs {js(m['alternative']) if m['alternative'] is not None else 'invalid'}")
+                print("          ", replay(target, m["input"]))
                 print("        Check with the source before adding this case.")
 
 
 def suite(args):
+    contracts = discover(args.target)
     reports = [inspect(c, mutations=args.action == "challenge", strict=args.strict,
-                       require_approval=args.require_approval) for c in discover(args.target)]
+                       require_approval=args.require_approval) for c in contracts]
     result = {"version": __version__, "ok": all(r["ok"] for r in reports), "contracts": reports}
     if args.html:
         write_report(args.html, result)
@@ -186,8 +210,8 @@ def suite(args):
         print(js(result))
     else:
         print(f"\nIntent {__version__}   /   {args.action}\n")
-        for r in reports:
-            details(r)
+        for c, r in zip(contracts, reports):
+            details(r, replay_target(c, args.target))
         print(f"\n{sum(r['ok'] for r in reports)}/{len(reports)} contracts passed"
               f"   ·   {sum(r['size'] for r in reports):,} input combinations"
               f"   ·   {sum(len(r['examples']) for r in reports)} examples")
@@ -205,8 +229,7 @@ def compare(c, args, command):
         print(js(result))
     else:
         print(f"{'FAIL' if failures else 'MATCH'}  {c.id}   {c.size - failures:,}/{c.size:,} outputs matched")
-        # Explicit paths can point outside contracts/ or shadow a local ID.
-        target = str(c.path) if c.path.is_relative_to(args.target) else c.id
+        target = replay_target(c, args.target)
         for ex in sample:
             print(f"  {ex['rule']}   {js(ex['input'])}   expected {js(ex['expected'])}, got {js(ex['actual'])}")
             print("  ", replay(target, ex["input"]))
@@ -233,10 +256,10 @@ def execute(args, command):
     c = one(args.target)
     if args.action == "show":
         r = inspect(c)
-        print(js(r)) if args.json else details(r, verbose=True)
+        print(js(r)) if args.json else details(r, replay_target(c, args.target), verbose=True)
         return int(not r["ok"])
     if args.action == "explain":
-        row = inputs(c, args.pairs)
+        row = inputs(c, args.pairs, args.input_json)
         rule, output = c.decide(row)
         info = next(r for r in c.data["rules"] if r["id"] == rule)
         if args.json:

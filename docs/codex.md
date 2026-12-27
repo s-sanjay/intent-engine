@@ -52,6 +52,8 @@ examples/shipping/intent.toml and report their match counts. Keep the contract f
 
 Expect separate results for the original and candidate. Each should match all 101 whole-dollar inputs. If the original fails, investigate the discrepancy before treating the behavior as a requirement. Cents, discounts and fee amounts are outside this check.
 
+For a real port with a surprise, [try SQLite substr](../examples/sqlite-substr/README.md). The first port passed every contract case and crashed on a valid JSON string. The example includes the original agent workflow, first attempt, fix and independent checks.
+
 ## Review a change
 
 **You want to know who is affected by a small edit.**

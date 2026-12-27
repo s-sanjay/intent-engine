@@ -3,7 +3,30 @@
   <img src="docs/brand/intent.svg" width="340" alt="Intent">
 </picture>
 
-**Give Codex a rule to check when it changes your code.** You or Codex write the requirement as an executable contract. Intent shows the exact input where a rewrite behaves differently.
+```text
+Natural Language Intent
+          ↓
+Validated Requirements
+          ↓
+Formal Specification
+          ↓
+Verified Machine Code
+```
+
+## Can we achieve 100% verification?
+
+**Mathematically correct code can solve the wrong problem.** No proof can recover a person’s intent from unrestricted natural language alone.
+
+- **Code → Spec** · A mathematical proof can establish that a routine meets its formal specification under a stated machine model.
+- **Spec → Intent** · A human still has to decide whether the specification captures what they meant.
+
+We changed a SQLite page-size decoder to read `00 01` as **1 byte**. The solver rejected it. We put the same mistake in the spec. The solver returned **`PROVED`**. SQLite itself wrote those bytes for a **65,536-byte** page. [Run the experiment](adapters/zerolang/README.md#can-a-wrong-decoder-pass-a-proof)
+
+The goal is to let people review the rules while agents write code and solvers check it. Today, Intent helps you find missing requirements and check rewrites on finite inputs. The final proof step uses a separate verifier.
+
+## What happened on a real rewrite?
+
+We ported SQLite’s `substr()` to JavaScript with Codex. **All 1,445 contract cases passed. A single Unicode character still crashed the port.** [See the failing input, the fix and the independent checks](examples/sqlite-substr/README.md)
 
 ## Use Intent to
 
@@ -25,6 +48,24 @@ Open Codex in your project. Type `$` and choose an Intent skill. The plugin can 
 
 ## How it works
 
+```text
+$intent:understand   Extract the behavior from the code
+$intent:encode       Clarify ambiguities and write an executable spec
+intent check         Find gaps and conflicting rules
+intent diff          Compare two specs over their declared inputs
+intent challenge     Mutate rules and find counterexamples
+$intent:rewrite      Port the code against the same spec
+intent compare       Check each program against that spec
+$intent:review       Investigate a change independently
+intent approve       Record a human decision on one version of the spec
+zero prove           Verify one supported machine-code routine
+```
+
+The `$` entries are Codex skills. The `intent` commands run locally. The final line refers to [Zerolang’s experimental prover](adapters/zerolang/README.md#repeat-the-proof), which takes its own formal spec and machine code. Review the translation between the two specs.
+
+<details>
+<summary>See the techniques on a one-character shipping bug</summary>
+
 The [policy](examples/shipping/policy.md) says **orders of $50 or more ship free**. A JavaScript rewrite drops one character.
 
 ```diff
@@ -42,6 +83,8 @@ Tests at $49 and $51 pass either way. **Intent can find the missing $50 case bef
 | **Differential testing** | `intent compare` checks each program against the same contract. Python matches 101/101. The JavaScript port matches 100/101 and charges shipping at $50. |
 
 [See how Intent finds the missing case](examples/shipping/README.md#find-a-missing-example) · [Run the rewrite](examples/shipping/README.md#check-the-rewrite) · [Explore 50 more examples](docs/examples.md)
+
+</details>
 
 <details>
 <summary>How do I review a rule change?</summary>

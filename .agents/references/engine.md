@@ -68,7 +68,7 @@ intent compare checkout.free-shipping --json -- python3 original.py
 intent compare checkout.free-shipping --json -- node rewrite.mjs
 ```
 
-An adapter reads one JSON object per line, e.g. `{"subtotal":50}`, calls the real function, and emits one result in order, e.g. `{"output":true}`. Write diagnostic logs on stderr. Adapters run locally with the user's permissions. Inspect code before execution, use isolated test data, and avoid live services and external effects.
+An adapter reads one JSON object per line, e.g. `{"subtotal":50}`, calls the real function, and emits one result in order, e.g. `{"output":true}`. Write diagnostic logs on stderr. For text inputs, test both literal UTF-8 and escaped JSON. Split records on LF. Some line readers also split at U+2028 or U+2029 inside strings. Adapters run locally with the user's permissions. Inspect code before execution, use isolated test data, and avoid live services and external effects.
 
 An exit status of 0 means the requested check passed. Status 1 means a difference, failed check or strict warning. Status 2 means the command or adapter could not run correctly. Keep the input that exposes a discrepancy. A surviving mutation suggests an example may be missing. Confirm its expected output independently.
 

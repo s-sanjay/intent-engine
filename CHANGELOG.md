@@ -1,5 +1,11 @@
 # Intent Engine releases
 
+## Unreleased
+
+- Reproduce a [SQLite substring port](examples/sqlite-substr/README.md) that passed 1,445 checks and crashed on a literal Unicode separator. The rewrite skill now asks for an independent check beyond the contract.
+- Replay failing strings with embedded NUL or line breaks using `intent explain --input-json`. Diagnostic commands retain explicit contract paths.
+- [Run a control experiment](adapters/zerolang/README.md#can-a-wrong-decoder-pass-a-proof) where a solver proves a decoder against a mistaken spec and SQLite exposes the mistake.
+
 ## 0.4.0 · Intent for Codex
 
 - Choose [one of four Codex skills](docs/codex.md) to understand existing code, encode a rule, check a rewrite or review a change. Install the plugin from this repository or open the checkout in Codex.

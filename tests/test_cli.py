@@ -90,6 +90,59 @@ class CLI(unittest.TestCase):
         self.assertEqual(result["examples"][0]["input"], {"available": 4})
         self.assertIn("missing response", self.run_cli(*prefix, "pass", status=2))
 
+    def test_replay_preserves_embedded_nul_and_unicode_separators(self):
+        # Include a literal backslash-u string to distinguish it from a NUL.
+        inputs = ["a\0b", "x\u2028y", "x\u2029y", "z\n'", r"a\u0000b"]
+        path = self.root / "strings.toml"
+        path.write_text(f"""
+schema = 1
+id = "strings"
+title = "Return the text"
+intent = "Echo the input unchanged."
+source = "Test fixture"
+scope = "Five strings"
+[domain]
+text = {json.dumps(inputs)}
+[[rules]]
+id = "echo"
+description = "Identity"
+when = "otherwise"
+expect = "text"
+[[examples]]
+name = "NUL"
+input = {{text = "a\\u0000b"}}
+expected = "a\\u0000b"
+""", encoding="utf-8")
+        script = 'import sys\nfor line in sys.stdin: print(\'{"output":""}\')'
+        output = self.run_cli("compare", path, "--", sys.executable, "-c", script, status=1)
+        self.assertNotIn("\0", output)
+        commands = [shlex.split(s) for s in output.splitlines() if s.strip().startswith("intent explain")]
+        self.assertEqual(len(commands), len(inputs))
+        for command, value in zip(commands, inputs):
+            result = json.loads(self.run_cli(*command[1:], "--json"))
+            self.assertEqual(result["input"], {"text": value})
+            self.assertEqual(result["output"], value)
+        self.assertEqual(len(self.run_cli("export", path).splitlines()), len(inputs))
+
+        path.write_text(path.read_text(encoding="utf-8").replace('expected = "a', 'expected = "z'),
+                        encoding="utf-8")
+        for action in ("check", "show", "challenge"):
+            with self.subTest(action=action):
+                output = self.run_cli(action, path, status=1)
+                line = next(s for s in output.splitlines() if s.strip().startswith("intent explain"))
+                command = shlex.split(line)
+                self.assertEqual(command[2], str(path))
+                self.assertEqual(json.loads(self.run_cli(*command[1:], "--json"))["output"], inputs[0])
+
+    def test_explain_json_input_checks_the_domain(self):
+        self.run_cli("init", "demo")
+        for value in ['{"available":2,"available":4}', '{"available":false}', '{"available":7}',
+                      '[]', '{}', '{"other":1}', '{']:
+            with self.subTest(value=value):
+                self.run_cli("explain", "demo", "--input-json", value, status=2)
+        self.run_cli("explain", "demo", "available=1", "--input-json", '{"available":2}', status=2)
+        self.run_cli("explain", "demo", status=2)
+
     def test_compare_replays_resolve_the_same_file(self):
         self.run_cli("init", "demo.cap")
         folder = Path("Sam's examples")

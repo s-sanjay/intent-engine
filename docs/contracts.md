@@ -63,6 +63,14 @@ Everything after the separator goes directly to one child process without a shel
 
 The child runs in the current directory with your environment and permissions. The runner buffers the batch in memory and times out after 15 seconds by default. Use trusted, bounded programs and fixtures. The core contract never launches a program by itself. Elapsed adapter time includes transport and startup, so use a separate benchmark for throughput.
 
+To replay a string with a NUL or a line break, use the complete JSON object printed by `compare`. A shell cannot put a literal NUL inside an argument. In a source checkout, try the [SQLite example](../examples/sqlite-substr/README.md).
+
+```sh
+python3 -m intent explain examples/sqlite-substr/intent.toml --input-json '{"text":"a漢🙂\u0000z","start":-1,"length":1}'
+```
+
+The result is `🙂`. This input contains a NUL before `z`. Use either `--input-json` or `name=value` pairs. Ordinary string values in pairs are literal, so a backslash followed by `u0000` stays six characters.
+
 ## Review and automation
 
 | Command | Purpose |
