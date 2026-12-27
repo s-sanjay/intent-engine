@@ -1,5 +1,12 @@
 # Intent Engine releases
 
+## 0.3.0 · Guided examples
+
+- Run `intent demo` from any directory. See where a Python rewrite diverges, why the result matters and how to fix it. Five bundled demos work without a local project or external services.
+- Try or install the CLI with [uv](README.md#install-with-uv). The wheel and zipapp both include the five demo contracts.
+- Pick a question in the offline demo to open the corresponding rule. The [examples guide](docs/examples.md) and searchable report explain an input and its practical impact for each of the 50 checks.
+- The reference comparisons were rerun. All 57 adapter runs gave the same results as 0.2.0.
+
 ## 0.2.0 · Developer preview
 
 Try the [whitespace example](docs/findings.md) first. A Python rewrite of a tokenizer changed four of twelve results. Compare both versions and inspect the nonbreaking space that exposed the difference.

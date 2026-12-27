@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 332 84" width="332" height="84" role="img" aria-labelledby="name">
+  <title id="name">Intent</title>
+  <rect x="2" y="2" width="80" height="80" rx="21" fill="#103c36" stroke="#4b7d72" stroke-width="2"/>
+  <circle cx="24" cy="23" r="7" fill="#ff8853"/>
+  <path d="M24 41v18l37-36" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" stroke="#f4fff4" fill="none"/>
+  <path d="M49 59h12" stroke="#ff8853" stroke-width="10" stroke-linecap="round"/>
+  <g fill="#f4fff4">
+    <circle cx="108" cy="17" r="7.2"/>
+    <path d="M101.5 30h13v38h-13z"/>
+    <path id="n" d="M124 30h12v5.5c3-4.7 7.7-6.5 13.4-6.5 10.3 0 15.6 6.5 15.6 17.5V68h-12.8V47.4c0-5.3-2.2-8-6.9-8-4.9 0-8.5 3.4-8.5 9.7V68H124z"/>
+    <path id="t" d="M176 18h12.8v12H200v10.2h-11.2v12.6c0 3.8 1.9 5.6 5.7 5.6 2 0 3.9-.3 5.5-.9V67c-2.7 1.2-6 1.8-9 1.8-10.3 0-15-4.6-15-14.1V40.2h-6.5V30h6.5z"/>
+    <path fill-rule="evenodd" d="M247 52h-29.6c.7 5.3 4.5 7.8 10 7.8 4.2 0 7.3-1.4 10.2-4.5l7.9 5.8c-4.2 5.5-10.5 8-18.9 8-13.5 0-22.2-8-22.2-20.1 0-11.7 9-20.1 21.6-20.1 13.3 0 21 8.1 21 20.1zM217.5 45h17.2c-.7-4.6-3.9-7.2-8.5-7.2-4.7 0-7.8 2.6-8.7 7.2z"/>
+    <use xlink:href="#n" x="129"/>
+    <use xlink:href="#t" x="129"/>
+  </g>
+</svg>

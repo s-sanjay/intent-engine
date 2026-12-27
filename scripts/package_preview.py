@@ -19,6 +19,7 @@ def js_string(value):
 def standalone(version, data):
     html = (DOCS / "index.html").read_text(encoding="utf-8")
     report = (DOCS / "report.html").read_text(encoding="utf-8")
+    html = html.replace('href="report.html#', 'href="#evidence/')
     html = html.replace('href="report.html"', 'href="#evidence"')
     html = html.replace('href="results.json" download',
                         f'id="save-results" download="intent-{version}-results.json"')
@@ -33,8 +34,12 @@ const frame = document.querySelector('#review-frame');
 const save = document.querySelector('#save-results');
 save.href = URL.createObjectURL(new Blob([""" + js_string(data) + """], {type:'application/json'}));
 const switchView = () => {
-  const open = location.hash === '#evidence';
-  if (open && !frame.hasAttribute('srcdoc')) frame.srcdoc = """ + js_string(report) + """;
+  const [route, contract = ''] = location.hash.split('/');
+  const open = route === '#evidence';
+  if (open && (!frame.hasAttribute('srcdoc') || frame.dataset.contract !== contract)) {
+    frame.dataset.contract = contract;
+    frame.srcdoc = """ + js_string(report) + """;
+  }
   viewer.style.display = open ? 'flex' : 'none';
   document.body.style.overflow = open ? 'hidden' : '';
   for (const item of document.querySelectorAll('body > header, body > main, body > footer')) item.inert = open;

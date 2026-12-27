@@ -8,6 +8,7 @@ import sqlite3
 import sys
 
 from adapters.more_sqlite import QUERIES
+from scripts.guide import read_guide
 from intent import __version__
 from intent.adapter import run_batch
 from intent.cli import discover
@@ -107,8 +108,11 @@ def main():
     os.chdir(Path(__file__).resolve().parent)
     contracts = discover()
     reports = {}
+    guide = read_guide(Path("docs/examples.md"))
     for c in contracts:
         r = inspect(c, mutations=True, strict=True)
+        if c.path.as_posix() in guide:
+            r["walkthrough"] = guide[c.path.as_posix()]
         reports[c.id] = r
         r["runs"] = []
         if r["ok"]:

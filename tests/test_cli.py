@@ -21,6 +21,25 @@ class CLI(unittest.TestCase):
         self.assertNotIn("Traceback", p.stderr)
         return p.stdout
 
+    def test_bundled_demos_run_outside_checkout(self):
+        examples = {
+            "tantivy": ("8/12", "12/12", "nonbreaking space"),
+            "sqlite": ("14/28", "28/28", "3 NOT IN (2, NULL)"),
+            "lucene": ("180/198", "198/198", "reverse order"),
+            "kafka": ("7/9", "9/9", "orders.eu"),
+            "postgres": ("22/24", "24/24", "CHAR(4)"),
+        }
+        for suite, (first, fixed, detail) in examples.items():
+            with self.subTest(suite=suite):
+                output = self.run_cli("demo", suite)
+                self.assertIn(detail, output)
+                self.assertIn(first + " cases match", output)
+                self.assertIn(fixed + " cases match", output)
+                self.assertIn(suite, self.run_cli("demo", "--help"))
+        self.assertEqual(self.run_cli("demo"), self.run_cli("demo", "tantivy"))
+        self.run_cli("demo", "missing", status=2)
+        self.assertEqual(list(self.root.iterdir()), [])
+
     def test_init_strict_approve_drift(self):
         self.run_cli("init", "demo.cap")
         path = self.root/"contracts/demo/cap/intent.toml"

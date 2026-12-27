@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "ok": true,
   "contracts": [
     {
@@ -128,6 +128,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Key hash -1, 10 partitions \u2192 partition 7",
+        "impact": "Taking the absolute value would route the record to partition 1."
+      },
       "runs": [
         {
           "name": "Python \u00b7 local rewrite",
@@ -273,6 +277,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Produce request version 3 \u2192 format byte 2",
+        "impact": "Copying the request version would label the records incorrectly."
+      },
       "runs": [
         {
           "name": "Kafka 3.9",
@@ -401,6 +409,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Advance 2,147,483,647 by 1 \u2192 0",
+        "impact": "Ordinary signed overflow would send a negative sequence."
+      },
       "runs": [
         {
           "name": "Kafka 3.9",
@@ -542,6 +554,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Value 5, upper bound 5 \u2192 allowed",
+        "impact": "A strict comparison flags a false violation."
+      },
       "runs": [
         {
           "name": "Kafka 3.9",
@@ -682,6 +698,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Start at 2 ms, attempt 12, cap 1,024 ms \u2192 1,024 ms",
+        "impact": "Uncapped doubling would wait 8,192 ms."
+      },
       "runs": [
         {
           "name": "Kafka 3.9",
@@ -795,6 +815,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "orders.eu and orders_eu \u2192 same metrics name",
+        "impact": "A dashboard can conflate these names."
+      },
       "runs": [
         {
           "name": "Kafka 3.9",
@@ -1109,6 +1133,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "63 \u2192 1 byte, 64 \u2192 2 bytes",
+        "impact": "An unsigned size estimate undercounts at 64."
+      },
       "runs": [
         {
           "name": "Kafka 3.9",
@@ -1355,6 +1383,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Similarity 0.75, term length 3 \u2192 0 edits",
+        "impact": "Four characters allow one edit, so short queries are stricter."
+      },
       "runs": [
         {
           "name": "Python \u00b7 local rewrite",
@@ -1502,6 +1534,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "+1\u00b0 \u2192 23,860,929 and \u22121\u00b0 \u2192 \u221223,860,930",
+        "impact": "Negating the positive encoding shifts the southern point by one grid step."
+      },
       "runs": [
         {
           "name": "Lucene 9.10",
@@ -1629,6 +1665,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Four optional terms, minimum 0, no hits \u2192 no match",
+        "impact": "A query containing only optional terms still needs a hit."
+      },
       "runs": [
         {
           "name": "Lucene 9.10",
@@ -1813,6 +1853,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "41 tokens stored in a norm byte \u2192 40 on read",
+        "impact": "The stored length can lose precision."
+      },
       "runs": [
         {
           "name": "Lucene 9.10",
@@ -1956,6 +2000,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Three 3-bit values \u2192 2 bytes",
+        "impact": "The ninth bit needs another byte of storage."
+      },
       "runs": [
         {
           "name": "Lucene 9.10",
@@ -2112,6 +2160,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Search for t1 t0 in t0 t1 with one move \u2192 no match",
+        "impact": "Counting a swap as one move admits extra hits."
+      },
       "runs": [
         {
           "name": "Lucene 9.10",
@@ -2292,6 +2344,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Prices 0 through 8, bounds 3 through 3 \u2192 1 hit",
+        "impact": "Excluding the upper bound loses an exact price."
+      },
       "runs": [
         {
           "name": "Lucene 9.10",
@@ -2521,6 +2577,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Find NULL in [7,NULL,7,8,NULL] from position 2 \u2192 2",
+        "impact": "Search includes the starting position and can match NULL."
+      },
       "runs": [
         {
           "name": "PostgreSQL 17.5 \u00b7 PGlite 0.3.14",
@@ -2668,6 +2728,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "a with padding vs. a \u2192 equal in char(4), unequal in text",
+        "impact": "Changing the column type can change joins."
+      },
       "runs": [
         {
           "name": "PostgreSQL 17.5 \u00b7 PGlite 0.3.14",
@@ -2804,6 +2868,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Minute \u22121 in 15-minute intervals \u2192 starts at \u221215",
+        "impact": "Truncating toward zero puts the event in the next day."
+      },
       "runs": [
         {
           "name": "PostgreSQL 17.5 \u00b7 PGlite 0.3.14",
@@ -2940,6 +3008,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "GREATEST(NULL, -101) \u2192 -101",
+        "impact": "A missing score still gets the floor."
+      },
       "runs": [
         {
           "name": "PostgreSQL 17.5 \u00b7 PGlite 0.3.14",
@@ -3165,6 +3237,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "-7 % 3 \u2192 -1",
+        "impact": "Python returns 2, which changes bucket assignments."
+      },
       "runs": [
         {
           "name": "Python \u00b7 local rewrite",
@@ -3358,6 +3434,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "In [5,null,9], index 1 \u2192 null, index 3 \u2192 missing",
+        "impact": "A default for absent data could overwrite an explicit JSON null."
+      },
       "runs": [
         {
           "name": "PostgreSQL 17.5 \u00b7 PGlite 0.3.14",
@@ -3515,6 +3595,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "NULL IS DISTINCT FROM NULL \u2192 false",
+        "impact": "Two missing values need no update."
+      },
       "runs": [
         {
           "name": "PostgreSQL 17.5 \u00b7 PGlite 0.3.14",
@@ -3664,6 +3748,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Exact decimal -2.5 \u2192 -3",
+        "impact": "A tie can move a negative amount farther from zero."
+      },
       "runs": [
         {
           "name": "PostgreSQL 17.5 \u00b7 PGlite 0.3.14",
@@ -3866,6 +3954,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Is 5 in [2,5)? \u2192 false",
+        "impact": "Closing both ends can count a boundary twice."
+      },
       "runs": [
         {
           "name": "PostgreSQL 17.5 \u00b7 PGlite 0.3.14",
@@ -4036,6 +4128,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "From 0 to 6 by 3 \u2192 3 rows",
+        "impact": "An exclusive stop omits 6."
+      },
       "runs": [
         {
           "name": "PostgreSQL 17.5 \u00b7 PGlite 0.3.14",
@@ -4206,6 +4302,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Second field of solo::stop split on : \u2192 empty string",
+        "impact": "Dropping empty fields shifts later columns."
+      },
       "runs": [
         {
           "name": "PostgreSQL 17.5 \u00b7 PGlite 0.3.14",
@@ -4363,6 +4463,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Start at 0, request 3 characters \u2192 2 returned",
+        "impact": "One requested position falls before the first character."
+      },
       "runs": [
         {
           "name": "PostgreSQL 17.5 \u00b7 PGlite 0.3.14",
@@ -4543,6 +4647,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Value 12, four bins over [0,12) \u2192 bin 5",
+        "impact": "The upper limit belongs in the overflow count."
+      },
       "runs": [
         {
           "name": "PostgreSQL 17.5 \u00b7 PGlite 0.3.14",
@@ -4636,6 +4744,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "CAST('12e3' AS INTEGER) \u2192 12",
+        "impact": "Parsing as a float first gives 12,000."
+      },
       "runs": [
         {
           "name": "SQLite 3.53.1",
@@ -4820,6 +4932,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "2, NULL, 2 \u2192 1 distinct value",
+        "impact": "Counting the missing value inflates totals."
+      },
       "runs": [
         {
           "name": "SQLite 3.53.1",
@@ -5004,6 +5120,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "-7 / 3 \u2192 -2",
+        "impact": "Python's // would give -3."
+      },
       "runs": [
         {
           "name": "SQLite 3.53.1",
@@ -5186,6 +5306,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Largest signed 64-bit integer plus 1 \u2192 real",
+        "impact": "A wrapping addition would change the sign."
+      },
       "runs": [
         {
           "name": "SQLite 3.53.1",
@@ -5399,6 +5523,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Header bytes 00 01 \u2192 65,536 bytes",
+        "impact": "Reading the field as 1 puts every later page at the wrong offset."
+      },
       "runs": [
         {
           "name": "SQLite 3.53.1 \u00b7 generated headers + invalid sentinel",
@@ -5698,6 +5826,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "'\u00e9' LIKE '\u00c9' \u2192 false by default",
+        "impact": "Unicode case folding would match extra rows."
+      },
       "runs": [
         {
           "name": "SQLite 3.53.1",
@@ -5918,6 +6050,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Five rows, LIMIT -1 OFFSET 2 \u2192 3 rows",
+        "impact": "Clamping the limit to zero hides the rest of the page."
+      },
       "runs": [
         {
           "name": "SQLite 3.53.1",
@@ -6094,6 +6230,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "3 NOT IN (2, NULL) \u2192 unknown",
+        "impact": "A WHERE filter drops this row."
+      },
       "runs": [
         {
           "name": "SQLite 3.53.1",
@@ -6243,6 +6383,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "round(2.5) \u2192 3",
+        "impact": "Rounding ties to even changes totals."
+      },
       "runs": [
         {
           "name": "SQLite 3.53.1",
@@ -6433,6 +6577,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "substr('A\u00e9\ud83d\ude00B', 4, -2) \u2192 length 2",
+        "impact": "A negative length selects characters before the start."
+      },
       "runs": [
         {
           "name": "SQLite 3.53.1",
@@ -6609,6 +6757,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "\u00e9, then NUL, then \ud83c\udf0d! \u2192 length 1",
+        "impact": "Text after NUL contributes nothing to this count."
+      },
       "runs": [
         {
           "name": "SQLite 3.53.1",
@@ -6754,6 +6906,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Monday, Jan 1, 2024 \u2192 Monday, Jan 1",
+        "impact": "Always skipping to the next Monday adds a week."
+      },
       "runs": [
         {
           "name": "SQLite 3.53.1",
@@ -6890,6 +7046,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Scores 0, 0, 1 \u2192 the last ranks third",
+        "impact": "Ties leave gaps in a leaderboard."
+      },
       "runs": [
         {
           "name": "SQLite 3.53.1",
@@ -7044,6 +7204,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Arabic digit \u0661 \u2192 dropped",
+        "impact": "A Unicode digit check would keep it."
+      },
       "runs": [
         {
           "name": "Tantivy 0.22",
@@ -7236,6 +7400,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "\u00df \u2192 ss",
+        "impact": "A single character can occupy two output positions."
+      },
       "runs": [
         {
           "name": "Tantivy 0.22",
@@ -7430,6 +7598,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "ponies \u2192 poni",
+        "impact": "Searching for the dictionary form pony can miss this stem."
+      },
       "runs": [
         {
           "name": "Tantivy 0.22",
@@ -7586,6 +7758,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "Fold \u00e9 to e before the same limit \u2192 kept",
+        "impact": "Reordering the filters changes which words survive."
+      },
       "runs": [
         {
           "name": "Tantivy 0.22",
@@ -7721,6 +7897,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "\u00e9 at a 2-byte limit \u2192 dropped",
+        "impact": "A character count misses the strict byte limit."
+      },
       "runs": [
         {
           "name": "Python \u00b7 local rewrite",
@@ -7922,6 +8102,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "\u039f\u03a3 \u2192 \u03bf\u03c3",
+        "impact": "Word-aware casing may produce a different final sigma, \u03c2."
+      },
       "runs": [
         {
           "name": "Tantivy 0.22",
@@ -8066,6 +8250,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "\u00e9\u00e9\u00e9\u00e9 \u2192 3 pairs, or 1 in prefix mode",
+        "impact": "Generating every pair also indexes matches inside words."
+      },
       "runs": [
         {
           "name": "Tantivy 0.22",
@@ -8232,6 +8420,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "A_B \u2192 2 tokens",
+        "impact": "Treating underscores as letters keeps the identifier whole."
+      },
       "runs": [
         {
           "name": "Tantivy 0.22",
@@ -8405,6 +8597,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "The with the on the list \u2192 kept without lowercasing",
+        "impact": "Filter order affects common words."
+      },
       "runs": [
         {
           "name": "Tantivy 0.22",
@@ -8565,6 +8761,10 @@
       ],
       "blockers": [],
       "ok": true,
+      "walkthrough": {
+        "example": "A and B with a nonbreaking space \u2192 1 token",
+        "impact": "Python's split() would search for two terms."
+      },
       "runs": [
         {
           "name": "Python \u00b7 compatible split",

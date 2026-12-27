@@ -58,6 +58,9 @@ nav small{font:12px var(--mono)}
 .item strong{font-size:14px}.item small{display:block}
 .item code{color:#264441}
 .item .expr{background:#f3f7f5;border-radius:5px;padding:7px 10px;display:block;margin-top:8px}
+.story{margin:12px 0 15px;background:#ebf5f1;color:#10443b;border-left:4px solid #247661}
+.story p{margin-top:3px;font-size:14px}
+@media(max-width:440px){header small{display:none}}
 details{border-top:1px solid var(--line);padding:14px 26px;background:#fcfcfa;font-size:14px}
 details p{margin-top:8px}summary{cursor:pointer;color:var(--muted)}
 footer{margin:28px 0;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
@@ -65,7 +68,21 @@ footer{margin:28px 0;padding-top:16px;border-top:1px solid var(--line);color:var
 </style>
 </head>
 <body>
-<header><div><svg width="27" height="27" viewBox="0 0 27 27" aria-hidden="true"><path fill="none" stroke="#ff8751" stroke-width="4.5" d="M2 3L12.5 13.5 2 24M13 3L23.5 13.5 13 24"/></svg><b>intent</b><small>Contract review</small><span id="version"></span></div></header>
+<header><div><svg viewBox="0 0 332 84" width="108" height="28" aria-label="Intent" role="img">
+  <rect x="2" y="2" width="80" height="80" rx="21" fill="#103c36" stroke="#4b7d72" stroke-width="2"/>
+  <circle cx="24" cy="23" r="7" fill="#ff8853"/>
+  <path d="M24 41v18l37-36" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" stroke="#f4fff4" fill="none"/>
+  <path d="M49 59h12" stroke="#ff8853" stroke-width="10" stroke-linecap="round"/>
+  <g fill="#f4fff4">
+    <circle cx="108" cy="17" r="7.2"/>
+    <path d="M101.5 30h13v38h-13z"/>
+    <path id="n" d="M124 30h12v5.5c3-4.7 7.7-6.5 13.4-6.5 10.3 0 15.6 6.5 15.6 17.5V68h-12.8V47.4c0-5.3-2.2-8-6.9-8-4.9 0-8.5 3.4-8.5 9.7V68H124z"/>
+    <path id="t" d="M176 18h12.8v12H200v10.2h-11.2v12.6c0 3.8 1.9 5.6 5.7 5.6 2 0 3.9-.3 5.5-.9V67c-2.7 1.2-6 1.8-9 1.8-10.3 0-15-4.6-15-14.1V40.2h-6.5V30h6.5z"/>
+    <path fill-rule="evenodd" d="M247 52h-29.6c.7 5.3 4.5 7.8 10 7.8 4.2 0 7.3-1.4 10.2-4.5l7.9 5.8c-4.2 5.5-10.5 8-18.9 8-13.5 0-22.2-8-22.2-20.1 0-11.7 9-20.1 21.6-20.1 13.3 0 21 8.1 21 20.1zM217.5 45h17.2c-.7-4.6-3.9-7.2-8.5-7.2-4.7 0-7.8 2.6-8.7 7.2z"/>
+    <use href="#n" x="129"/>
+    <use href="#t" x="129"/>
+  </g>
+</svg><small>Contract review</small><span id="version"></span></div></header>
 <main>
 <section class="top"><div><h1>Rewrite checks</h1><p class="muted" id="status"></p></div><div id="stats"></div></section>
 <div class="grid"><aside><input id="query" aria-label="Find a contract" type="search" placeholder="Find a contract…"><div id="list"></div></aside>
@@ -86,7 +103,8 @@ const badge=(cls,t)=>'<span class="pill '+cls+'">'+esc(t)+'</span>';
 el('version').textContent='v'+data.version;
 el('status').textContent=sum(c=>+c.ok)+' of '+all.length+' contracts passed  ·  '+sum(c=>+(c.review.status!=='approved'))+' awaiting review';
 el('stats').innerHTML=[['Inputs',sum(c=>c.size)],['Rules',sum(c=>c.rules.length)],['Examples',sum(c=>c.examples.length)],['Runs',sum(c=>(c.runs||[]).length)]].map(([k,v])=>'<span><b>'+fmt(v)+'</b><small>'+k+'</small></span>').join('');
-let selected=all.find(c=>!c.ok)||all.find(c=>c.regression)||all.find(c=>c.id==='sqlite.page-size')||all[0];
+const linked=location.hash.slice(1)||window.frameElement?.dataset.contract;
+let selected=all.find(c=>c.id===linked)||all.find(c=>!c.ok)||all.find(c=>c.regression)||all.find(c=>c.id==='sqlite.page-size')||all[0];
 let tab=0;
 function list(){
  const term=el('query').value.toLowerCase();
@@ -110,7 +128,8 @@ function render(){
  const source=/^https?:\/\//i.test(c.source)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(c.source)+'">View source</a>':'';
  const notices=[...c.issues.map(e=>e.message+(e.input?' '+JSON.stringify(e.input):'')),...c.warnings,...c.blockers];
  const tabs=[['Examples',c.examples],['Rules',c.rules],['Mutations',c.mutations],['Adapters',c.runs]];
- el('current').innerHTML='<div class="pad"><div class="row"><h3>'+esc(c.id)+'</h3>'+badge(state(c),c.ok?(c.warnings.length?'Warnings':'Passed'):'Failed')+'<span class="muted">Review '+esc(review.status)+'</span>'+source+'</div><h2>'+esc(c.title)+'</h2><p>'+esc(c.intent)+'</p><p class="muted">'+esc(c.scope)+'</p>'+notices.map(m=>'<div class="box warn">'+esc(m)+'</div>').join('')+'</div><nav>'+tabs.map(([name,items],i)=>!items?.length?'':'<button class="'+(i===tab?'active':'')+'" aria-pressed="'+(i===tab)+'" data-tab="'+i+'">'+name+' <small>'+items.length+'</small></button>').join('')+'</nav><div id="content">'+content()+'</div><details><summary>Domain and review record</summary><p>'+esc(c.source)+'</p><pre>'+esc(JSON.stringify(c.domain,null,2))+'</pre><p>Contract digest</p><code>'+esc(c.digest)+'</code><pre>'+esc(JSON.stringify(review,null,2))+'</pre></details>';
+ const story=c.walkthrough?'<div class="box story"><strong>'+esc(c.walkthrough.example)+'</strong><p>'+esc(c.walkthrough.impact)+'</p></div>':'';
+ el('current').innerHTML='<div class="pad"><div class="row"><h3>'+esc(c.id)+'</h3>'+badge(state(c),c.ok?(c.warnings.length?'Warnings':'Passed'):'Failed')+'<span class="muted">Review '+esc(review.status)+'</span>'+source+'</div><h2>'+esc(c.title)+'</h2>'+story+'<p>'+esc(c.intent)+'</p><p class="muted">'+esc(c.scope)+'</p>'+notices.map(m=>'<div class="box warn">'+esc(m)+'</div>').join('')+'</div><nav>'+tabs.map(([name,items],i)=>!items?.length?'':'<button class="'+(i===tab?'active':'')+'" aria-pressed="'+(i===tab)+'" data-tab="'+i+'">'+name+' <small>'+items.length+'</small></button>').join('')+'</nav><div id="content">'+content()+'</div><details><summary>Domain and review record</summary><p>'+esc(c.source)+'</p><pre>'+esc(JSON.stringify(c.domain,null,2))+'</pre><p>Contract digest</p><code>'+esc(c.digest)+'</code><pre>'+esc(JSON.stringify(review,null,2))+'</pre></details>';
  el('current').querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=+b.dataset.tab;render();});
 }
 el('query').oninput=()=>{list();el('list').scrollTop=0;};

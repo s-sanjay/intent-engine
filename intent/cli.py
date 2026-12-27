@@ -8,16 +8,23 @@ from importlib.resources import files
 import shlex
 import sys
 
-from . import __version__
+from . import __version__, demo
 from .core import Contract, ID, require
 from .review import approve, diff, inspect, write_report, compare_adapter
 
 
 def parser():
     cli = argparse.ArgumentParser(prog="intent", description="Executable contracts for software rewrites.",
-        epilog="First run: intent check   ·   intent show sqlite.page-size   ·   intent explain sqlite.page-size hi=0 lo=1")
+        epilog="Start with intent demo. Run intent init my-project.limit to write your own contract.")
     cli.add_argument("--version", action="version", version=f"intent {__version__}")
     commands = cli.add_subparsers(dest="action", required=True, metavar="COMMAND")
+    tutorial = commands.add_parser(
+        "demo", help="see a rewrite fail and pass without setting up a project",
+        description="Compare two Python rewrites against a bundled contract. No files are created.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="\n".join(f"  {name:<10} {item.question}" for name, item in demo.DEMOS.items()),
+    )
+    tutorial.add_argument("project", nargs="?", choices=demo.DEMOS, default="tantivy")
     init = commands.add_parser("init", help="scaffold a draft contract, optionally from a Markdown file")
     init.add_argument("name", help="e.g. catalog.page-limit")
     init.add_argument("--from", dest="source", type=Path, metavar="INTENT.md")
@@ -205,6 +212,8 @@ def compare(c, args, command):
 
 
 def execute(args, command):
+    if args.action == "demo":
+        return demo.run(args.project)
     if args.action == "init":
         scaffold(args)
         return 0

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rewrite-intent"
-version = "0.2.0"
+version = "0.3.0"
 description = "Check behavior contracts and compare software rewrites over finite input domains"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -22,7 +22,15 @@ Issues = "https://github.com/s-sanjay/intent-engine/issues"
 intent = "intent.cli:main"
 
 [tool.setuptools]
-packages = ["intent"]
+packages = ["intent", "intent.samples"]
+package-dir = {"intent.samples" = "contracts"}
 
 [tool.setuptools.package-data]
 intent = ["*.html", "*.toml"]
+"intent.samples" = [
+    "tantivy/whitespace/intent.toml",
+    "sqlite/not-in/intent.toml",
+    "lucene/phrase-slop/intent.toml",
+    "kafka/topic-collision/intent.toml",
+    "postgres/bpchar-equality/intent.toml",
+]

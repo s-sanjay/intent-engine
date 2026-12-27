@@ -1,111 +1,87 @@
-# Intent
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/intent-dark.svg">
+  <img src="docs/brand/intent.svg" width="232" alt="Intent">
+</picture>
 
-**Find the inputs where a rewrite changes behavior.** Write a small contract in TOML, challenge it with mutations, then compare the original implementation and the rewrite using the same inputs.
-
-Python 3.11+ · No runtime dependencies for the CLI · Apache-2.0 · Developer preview
-
-[Quick start](#quick-start) · [First contribution](CONTRIBUTING.md) · [Contract format](docs/contracts.md) · [Reference runs](docs/upstream.md) · [Rewrite guide](docs/rewrites.md) · [Give feedback](https://github.com/s-sanjay/intent-engine/issues/new?template=feedback.yml)
+**Find the input that breaks your rewrite.** Describe what your code should do in a small file called a contract. Intent checks your implementation against that contract and shows you where they disagree.
 
 ## Quick start
 
-**[Download the developer preview](https://github.com/s-sanjay/intent-engine/releases/tag/v0.2.0).** Open `intent-demo-0.2.0.html` in your browser to replay the tokenizer comparison and search the report offline.
-
-To run the examples, extract the source archive or clone the repository. The offline demo is also available in the source folder at [docs/index.html](docs/index.html).
+Try a search rewrite in one command with [uv](https://docs.astral.sh/uv/) and Git. No checkout or project setup needed.
 
 ```sh
-git clone https://github.com/s-sanjay/intent-engine.git
-cd intent-engine
+uvx --from git+https://github.com/s-sanjay/intent-engine@v0.3.0 intent demo
 ```
 
-Run these commands from the project root with Python 3.11 or later. No installation needed.
+Imagine porting a search box to Python. A user pastes `A B` with a **nonbreaking space**. The search index stored one term. Python’s `split()` turns it into two terms. The query can miss the very text the user copied.
+
+| On that input | Terms | Across 12 separators |
+|---|---|---|
+| Tantivy’s rule | `A B` | Expected behavior |
+| First rewrite | `A` and `B` | 8/12 match |
+| Fixed rewrite | `A B` | **12/12 match** |
+
+The fix is to split only on the five separators Tantivy uses. [See the exact rule](contracts/tantivy/whitespace/intent.toml) or [download the interactive demo](https://github.com/s-sanjay/intent-engine/releases/download/v0.3.0/intent-demo-0.3.0.html) and switch between the two versions offline.
+
+## Install with uv
 
 ```sh
-python3 -m intent explain tantivy.whitespace separator=160
-python3 -m intent compare tantivy.whitespace -- python3 examples/whitespace.py --naive
+uv tool install git+https://github.com/s-sanjay/intent-engine@v0.3.0
+intent demo sqlite
 ```
 
-The second command deliberately exits with code 1. Python's default split and Tantivy's whitespace tokenizer disagree on four of twelve separators.
+The CLI uses Python 3.11+ and has no runtime dependencies. Already cloned the repository? Run `uv tool install .` or skip installation with `python3 -m intent demo`.
 
-```text
-FAIL  tantivy.whitespace   8/12 outputs matched
-  R2   {"separator":11}   expected 1, got 2
-  R2   {"separator":160}   expected 1, got 2
-  R2   {"separator":8195}   expected 1, got 2
-  R2   {"separator":12288}   expected 1, got 2
-```
+## Pick one behavior you care about
 
-A nonbreaking space (U+00A0) splits two words in Python. Tantivy keeps them together. The [compatible port](examples/whitespace.py) follows the [five characters in the reference predicate](https://github.com/quickwit-oss/tantivy/blob/0.22.0/src/tokenizer/whitespace_tokenizer.rs#L33).
+| Try it | What could go wrong? |
+|---|---|
+| `intent demo sqlite` | A filter keeps a row that [SQL would drop](docs/examples.md#sqlite) because the exclusion list contains NULL. |
+| `intent demo tantivy` | A pasted space [changes how many terms you search for](docs/examples.md#tantivy). |
+| `intent demo lucene` | A phrase search [accepts words in reverse order](docs/examples.md#lucene) too easily. |
+| `intent demo kafka` | A dashboard [mixes up metrics](docs/examples.md#kafka) for `orders.eu` and `orders_eu`. |
+| `intent demo postgres` | A lookup [misses a padded ID](docs/examples.md#postgresql) after a column type changes. |
 
-```sh
-python3 -m intent compare tantivy.whitespace -- python3 examples/whitespace.py
-python3 -m intent challenge --strict --html review.html
-```
+Each demo runs two small Python implementations against a bundled contract. [Browse all 50 examples](docs/examples.md) by input, result, and impact, or [reproduce the comparisons with the original libraries](docs/upstream.md).
 
-The first command now reports **12/12 matched**. Open `review.html` to explore all the contracts and their examples. [Read the case study](docs/findings.md) or try `python3 demo.py` for live comparisons using SQLite and sample rewrites.
-
-## A contract you can read
-
-The [Kafka topic example](contracts/kafka/topic-collision/intent.toml) covers names like `orders.eu`, `orders_eu` and `orders-eu`. Kafka's metrics helper treats periods and underscores alike. The interesting part of the contract fits in a few lines.
-
-```toml
-[domain]
-left = [".", "_", "-"]
-right = [".", "_", "-"]
-
-[[rules]]
-id = "R1"
-description = "The names coincide exactly when both use a hyphen or neither does."
-when = "True"
-expect = "(left == '-') == (right == '-')"
-
-[[examples]]
-name = "Period and underscore merge"
-input = { left = ".", right = "_" }
-expected = true
-```
-
-## Try it on your own project
-
-Run `python3 -m pip install .` inside a virtual environment. Alternatively, build a portable single-file CLI using `python3 tools.py` and run `python3 dist/intent.pyz`. The CLI discovers files named `intent.toml` underneath the current project's `contracts/` directory.
+## Check your own rewrite
 
 ```sh
 intent init search.limit
 intent explain search.limit available=5
-intent challenge search.limit
 ```
 
-The starter caps the result at three. Save this sample as `limit.py`.
+The starter returns three results when five are available. In `contracts/search/limit/intent.toml`, replace that rule with the behavior you want. Add an example you know is right, then resolve the draft question.
+
+Run `intent challenge search.limit` to see which changes to the rules your examples would miss. Then use `intent compare` to test a program in any language that reads and writes [one JSON object per line](docs/contracts.md#compare-a-program).
+
+<details>
+<summary>Try the starter with a working limit.py</summary>
+
+Keep the original starter for this example. Save this as `limit.py`.
 
 ```python
 import json, sys
+
 for line in sys.stdin:
-    print(json.dumps({"output": min(json.loads(line)["available"], 3)}))
+    available = json.loads(line)["available"]
+    print(json.dumps({"output": min(available, 3)}))
 ```
 
 ```sh
 intent compare search.limit -- python3 limit.py
 ```
 
-Any trusted program that reads JSON Lines and returns one scalar per request can participate. Replace the sample rules and resolve the draft question before requesting review. Use `intent init NAME --from intent.md` to bring in existing prose. You or a coding agent write the executable rules and independent examples.
+All seven cases should match. Change `3` to `4` in the Python code and run it again to see which inputs break.
 
-## What's in the preview?
+</details>
 
-| Suite | Contracts | Inputs | Example to explore |
-|---|---:|---:|---|
-| [SQLite](contracts/sqlite) | 13 | 67,966 | What happens to NOT IN when the list contains NULL? |
-| [Tantivy](contracts/tantivy) | 10 | 415 | Does ASCII folding happen before or after length filtering? |
-| [Lucene](contracts/lucene) | 7 | 1,283 | How much slop does a reversed phrase need? |
-| [Kafka](contracts/kafka) | 7 | 654 | When do producer sequence numbers wrap? |
-| [PostgreSQL](contracts/postgres) | 13 | 689 | How do fixed-width and text comparisons handle trailing spaces? |
+## What does a pass mean?
 
-The [release run](docs/results.json) checked 50 contracts and 71,007 input combinations. Each has a reference comparison, with scope and versions in [the reproduction guide](docs/upstream.md). The [offline report](docs/report.html) can be downloaded and opened locally. All contracts are pending human review.
+The implementation agreed with the contract on the inputs you chose. A person still needs to check that the rule captures the intended behavior. The [preview results](docs/results.json) cover 71,007 input combinations across 50 contracts, all pending human review. The [formal proof](adapters/zerolang/README.md) covers one SQLite page-size decoder.
 
-Checks are exhaustive within each declared domain. Scope matters. A test of one Kafka helper says nothing about broker correctness. The [separate formal proof](adapters/zerolang/README.md) covers only the SQLite page-size machine routine. The engine currently models deterministic scalar results. Streams, distributed histories and crash recovery require additional analysis.
+## Contribute
 
-## Help shape Intent
+[Bring a surprising input](CONTRIBUTING.md), [report a behavior difference](https://github.com/s-sanjay/intent-engine/issues/new?template=behavior.yml), or [tell us where you got stuck](https://github.com/s-sanjay/intent-engine/issues/new?template=feedback.yml).
 
-Try a contract on an implementation you know. [Tell us which command confused you](https://github.com/s-sanjay/intent-engine/issues/new?template=feedback.yml) or [share a boundary case](https://github.com/s-sanjay/intent-engine/issues/new?template=behavior.yml). The [contributor guide](CONTRIBUTING.md) lists beginner tasks, review expectations and how to add an adapter.
-
-Run `python3 -m unittest discover` and `python3 -m intent challenge --strict` before submitting. [Taplo](taplo.toml) points compatible editors to the [local schema](intent.schema.json). Coding agents can start with [AGENTS.md](AGENTS.md).
-
-Licensed under [Apache-2.0](LICENSE). Optional dependencies are distributed separately. See [NOTICE](NOTICE) and [SECURITY.md](SECURITY.md).
+[Contract syntax](docs/contracts.md) · [Rewrite guide](docs/rewrites.md) · [Coding agents](AGENTS.md) · [Security](SECURITY.md) · [Apache-2.0](LICENSE) · [Notice](NOTICE)
