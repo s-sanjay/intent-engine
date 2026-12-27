@@ -1,0 +1,34 @@
+name: SQLite rewrite
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Pinned SQLite rule
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Protect the workflow and require this check in the repository ruleset.
+      # The proposed change cannot supply the CLI or the expected digest here.
+      - uses: actions/checkout@v4
+        with:
+          path: policy
+          ref: b71bc49b5adc347241b321475070e93f686f7f14
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: proposal
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Reproduce both rejected updates in a temporary Git repo
+        run: python3 -I policy/examples/sqlite-rewrite/replay.py --with-fuzzer
+      - name: Check the proposed port without the original database
+        run: |
+          expected=$(cat policy/examples/sqlite-rewrite/pin.txt)
+          python3 -I policy/bin/intent verify proposal/examples/sqlite-rewrite/intent.toml \
+            --pin "$expected" --new "node proposal/examples/sqlite-rewrite/guided/candidate.cjs"

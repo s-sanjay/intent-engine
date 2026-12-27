@@ -22,7 +22,7 @@ substr('abc', 0, 2)
 
 [Run the experiment](examples/sqlite-rewrite/README.md) · [Inspect the rule](examples/sqlite-rewrite/intent.toml) · [Read the two prompts](examples/sqlite-rewrite/README.md#same-model-same-task)
 
-**Who controls the rule?** A local `approve` records a decision. Anyone who can edit that file can replace it. Give CI the reviewed digest independently and protect the check itself. [How to enforce it](docs/contracts.md#keep-a-decision-across-changes)
+**Who controls the rule?** A local `approve` records a decision. Anyone who can edit that file can replace it. Give CI the reviewed digest independently and protect the check itself. [See the CI job](.github/workflows/rewrite.yml) · [How to enforce it](docs/contracts.md#keep-a-decision-across-changes)
 
 ## Try it
 

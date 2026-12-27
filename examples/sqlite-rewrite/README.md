@@ -48,6 +48,8 @@ python3 -m intent clarify "$d/intent.toml" "$d/clamp.toml"
 python3 -m intent verify "$d/intent.toml" --old "python3 $d/original.py" --new "node $d/guided/candidate.cjs"
 ```
 
+The [GitHub Actions job](../../.github/workflows/rewrite.yml) runs on pushes and pull requests. It takes the checker and expected digest from a fixed Git revision and reads the proposed rule and implementation from a second checkout. The final step runs the new program alone. The separate replay step also runs the saved fuzzer using SQLite.
+
 **Enforcement depends on who controls the check.** The replay really withholds two Git branch updates. It runs only our known example programs. It does not configure GitHub branch protection or isolate arbitrary code. A person who can replace the trusted workflow, checker or pin can change the policy. A program can also be written specifically to pass a finite set of tests. [Set up independent enforcement](../../docs/contracts.md#keep-a-decision-across-changes).
 
 ## Same model, same task
