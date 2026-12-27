@@ -8,7 +8,9 @@ Python 3.11+ · No runtime dependencies for the CLI · Apache-2.0 · Developer p
 
 ## Quick start
 
-Clone the repository or download the source archive. For a point-and-click demo, open [docs/index.html](docs/index.html) in a browser from the extracted folder. The demo replays recorded results offline.
+**[Download the developer preview](https://github.com/s-sanjay/intent-engine/releases/tag/v0.2.0).** Open `intent-demo-0.2.0.html` in your browser to replay the tokenizer comparison and search the report offline.
+
+To run the examples, extract the source archive or clone the repository. The offline demo is also available in the source folder at [docs/index.html](docs/index.html).
 
 ```sh
 git clone https://github.com/s-sanjay/intent-engine.git

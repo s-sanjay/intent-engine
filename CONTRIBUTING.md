@@ -38,6 +38,20 @@ Use a focused branch and explain the change in the pull request. Include a regre
 
 Anyone may propose a change. Maintainers review contracts against sources, run independent witnesses where possible, and decide merges. Schema changes should include a migration example and a versioning plan. A local approval file records a reviewer decision about one digest. Repository maintainers handle formal review of shared contracts. Do not approve examples on someone else's behalf.
 
+## Reproduce the downloads
+
+Use a clean checkout of a release tag with Python 3.12, Git and pip. The package script uses the committed Git tree for the source archive. It embeds the captured comparisons and the offline report in a single HTML file.
+
+```sh
+python3 tools.py
+python3 -m pip wheel --no-deps -w dist .
+python3 scripts/package_preview.py
+cd dist
+sha256sum --check SHA256SUMS.txt
+```
+
+The [release workflow](.github/workflows/release.yml) builds and tests the downloads with read-only permissions. Only the separate upload job can write to the release. Pull requests never trigger that workflow.
+
 ## Community expectations
 
 Be respectful, critique the evidence rather than the contributor, and avoid harassment or personal attacks. Maintainers can moderate disruptive participation. For sensitive issues, use the [private reporting guidance](SECURITY.md).

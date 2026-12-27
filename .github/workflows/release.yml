@@ -1,0 +1,59 @@
+name: Package release
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the release tag and evidence
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(python -c 'from intent import __version__; print(__version__)')"
+          python -m unittest discover
+          python -m intent challenge --strict
+      - name: Build and test downloads
+        run: |
+          python tools.py
+          python -m pip wheel --no-deps -w dist .
+          python scripts/package_preview.py
+          python dist/intent.pyz --version
+          python -m venv .venv
+          .venv/bin/python -m pip install --no-index --no-deps dist/*.whl
+          .venv/bin/intent explain tantivy.whitespace separator=160
+          cd dist
+          sha256sum --check SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: downloads
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: downloads
+          path: dist
+      - name: Attach verified files to the published release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check SHA256SUMS.txt
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" -- SHA256SUMS.txt *.html *.zip *.pyz *.whl
