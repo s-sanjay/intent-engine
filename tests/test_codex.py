@@ -42,8 +42,12 @@ class CodexTests(unittest.TestCase):
             for link in re.findall(r"\]\(([^)]+)\)", instructions):
                 destination = (directory / link).resolve()
                 self.assertTrue(destination.is_relative_to(PLUGIN) and destination.is_file(), link)
-            for path in (directory / "agents/openai.yaml", ROOT / "README.md", ROOT / "docs/codex.md"):
+            for path in (directory / "agents/openai.yaml", ROOT / "docs/codex.md"):
                 self.assertIn(f"$intent:{name}", read(path))
+        readme = read(ROOT / "README.md")
+        self.assertIn("$intent:zero-intent", readme)
+        self.assertIn("docs/codex.md#review-a-proved-zerolang-spec", readme)
+        self.assertIn(f"https://github.com/s-sanjay/intent-engine/tree/v{__version__}", readme)
         self.assertIn(f"@v{__version__} intent", read(PLUGIN / "references/engine.md"))
 
     @unittest.skipUnless(shutil.which("codex"), "Codex CLI not installed")

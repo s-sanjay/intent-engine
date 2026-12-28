@@ -28,7 +28,7 @@ The audit covers all nine x86-64 bundles with `spec.json` in the pinned [path](h
 
 ### One finding you can check by hand
 
-Read the [intent](https://github.com/vercel-labs/zerolang/blob/7972e54f2991707bd0208eb3491b60b7089c4100/catalog/path/ext_off@0.0.0/intent.md#L3-L6) and [cases](https://github.com/vercel-labs/zerolang/blob/7972e54f2991707bd0208eb3491b60b7089c4100/catalog/path/ext_off@0.0.0/tests/public.json#L55-L105). A dot must be strictly after the start of the last component. For `a.tar.gz` the answer is 5. For `/a/.env` it is −1.
+Read the [intent](https://github.com/vercel-labs/zerolang/blob/7972e54f2991707bd0208eb3491b60b7089c4100/catalog/path/ext_off@0.0.0/intent.md#L3-L6) and [cases](https://github.com/vercel-labs/zerolang/blob/7972e54f2991707bd0208eb3491b60b7089c4100/catalog/path/ext_off@0.0.0/tests/public.json#L55-L105). The routine finds the dot before the file extension. In `a.tar.gz` the dot before `gz` is at position 5, counting from zero. In `/a/.env` the only dot starts the filename, so the test expects −1 (“no extension”).
 
 The [first branch of the spec](https://github.com/vercel-labs/zerolang/blob/7972e54f2991707bd0208eb3491b60b7089c4100/catalog/path/ext_off@0.0.0/spec.json#L8-L22) accepts the all-ones bit pattern (−1) unconditionally. The second branch permits offset 3 in `/a/.env` because it sees a dot with no later slash or dot. It never requires that the preceding byte differ from a slash. Both discrepancies were accepted by the native evaluator.
 
@@ -36,7 +36,7 @@ The proposed rule requires −1 **if and only if** no qualifying dot exists. Oth
 
 ## Stronger path specs on x86-64 and ARM64
 
-The shipped routines pass their public tests. We strengthened [four x86-64 specs](https://github.com/s-sanjay/zerolang/commit/efae60038351f458658bdfd827afb3ac1112f568) and [the same four ARM64 specs](https://github.com/s-sanjay/zerolang/commit/2dd73ad884af9696cde6f05c49cc4d3b72ebc29e) on a fork of [upstream revision 2396921](https://github.com/vercel-labs/zerolang/tree/2396921b36497f7e0b954c6c7651432b06757849). The machine code, contracts, input domains and public examples are unchanged.
+The shipped routines pass their public tests. In [Zerolang PR #1307](https://github.com/vercel-labs/zerolang/pull/1307) we strengthened [four x86-64 specs](https://github.com/s-sanjay/zerolang/commit/efae60038351f458658bdfd827afb3ac1112f568) and [the same four ARM64 specs](https://github.com/s-sanjay/zerolang/commit/2dd73ad884af9696cde6f05c49cc4d3b72ebc29e) on a fork of [upstream revision 2396921](https://github.com/vercel-labs/zerolang/tree/2396921b36497f7e0b954c6c7651432b06757849). The machine code, contracts, input domains and public examples are unchanged.
 
 Each row gives the result **per architecture**. Both targets use the same examples, so we count them once.
 
