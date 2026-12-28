@@ -1,6 +1,6 @@
 # What a passing Zero proof leaves open
 
-The file extension routine in Zerolang's catalog passed a fresh proof. Its tests pass, yet the spec would let it answer **“no extension” on every public example**. Four of the nine catalog specs reviewed permit a constant answer across their respective test sets.
+We checked nine functions in Zerolang’s catalog. For four of them, you could pick a single answer, give it for every example and satisfy the spec each time. For the function that finds file extensions, that answer was **“no extension.”** Even for `a.tar.gz`.
 
 [Native replay and CI summary](https://github.com/s-sanjay/intent-engine/actions/runs/52165024314) · [Reproduce locally](README.md#replay-the-study)
 
@@ -30,13 +30,13 @@ The audit covers all nine x86-64 bundles with `spec.json` in the pinned [path](h
 
 Read the [intent](https://github.com/vercel-labs/zerolang/blob/7972e54f2991707bd0208eb3491b60b7089c4100/catalog/path/ext_off@0.0.0/intent.md#L3-L6) and [cases](https://github.com/vercel-labs/zerolang/blob/7972e54f2991707bd0208eb3491b60b7089c4100/catalog/path/ext_off@0.0.0/tests/public.json#L55-L105). The routine finds the dot before the file extension. In `a.tar.gz` the dot before `gz` is at position 5, counting from zero. In `/a/.env` the only dot starts the filename, so the test expects −1 (“no extension”).
 
-The [first branch of the spec](https://github.com/vercel-labs/zerolang/blob/7972e54f2991707bd0208eb3491b60b7089c4100/catalog/path/ext_off@0.0.0/spec.json#L8-L22) accepts the all-ones bit pattern (−1) unconditionally. The second branch permits offset 3 in `/a/.env` because it sees a dot with no later slash or dot. It never requires that the preceding byte differ from a slash. Both discrepancies were accepted by the native evaluator.
+The [first branch of the spec](https://github.com/vercel-labs/zerolang/blob/7972e54f2991707bd0208eb3491b60b7089c4100/catalog/path/ext_off@0.0.0/spec.json#L8-L22) accepts the all-ones bit pattern (−1) unconditionally. The second branch permits offset 3 in `/a/.env` because it sees a dot with no later slash or dot. It never requires that the preceding byte differ from a slash. We checked both answers with Zero’s `spec-eval`.
 
-The proposed rule requires −1 **if and only if** no qualifying dot exists. Otherwise require the last qualifying dot in the final component. The [original implementation](https://github.com/vercel-labs/zerolang/blob/7972e54f2991707bd0208eb3491b60b7089c4100/catalog/path/ext_off@0.0.0/src/x86_64/ext_off.hex) was proved as published. The alternatives above describe the spec's freedom. We did not observe the implementation returning them.
+Our proposed rule picks the last dot in the filename, ignoring a dot at the very start. If that leaves no dot, the answer has to be −1. The [original implementation](https://github.com/vercel-labs/zerolang/blob/7972e54f2991707bd0208eb3491b60b7089c4100/catalog/path/ext_off@0.0.0/src/x86_64/ext_off.hex) already does this for both examples.
 
 ## Stronger path specs on x86-64 and ARM64
 
-The shipped routines pass their public tests. In [Zerolang PR #1307](https://github.com/vercel-labs/zerolang/pull/1307) we strengthened [four x86-64 specs](https://github.com/s-sanjay/zerolang/commit/efae60038351f458658bdfd827afb3ac1112f568) and [the same four ARM64 specs](https://github.com/s-sanjay/zerolang/commit/2dd73ad884af9696cde6f05c49cc4d3b72ebc29e) on a fork of [upstream revision 2396921](https://github.com/vercel-labs/zerolang/tree/2396921b36497f7e0b954c6c7651432b06757849). The machine code, contracts, input domains and public examples are unchanged.
+In [Zerolang PR #1307](https://github.com/vercel-labs/zerolang/pull/1307) we strengthened [four x86-64 specs](https://github.com/s-sanjay/zerolang/commit/efae60038351f458658bdfd827afb3ac1112f568) and [the same four ARM64 specs](https://github.com/s-sanjay/zerolang/commit/2dd73ad884af9696cde6f05c49cc4d3b72ebc29e) on a fork of [upstream revision 2396921](https://github.com/vercel-labs/zerolang/tree/2396921b36497f7e0b954c6c7651432b06757849). The machine code, contracts, input domains and public examples are unchanged.
 
 Each row gives the result **per architecture**. Both targets use the same examples, so we count them once.
 
@@ -50,7 +50,7 @@ Each row gives the result **per architecture**. Both targets use the same exampl
 
 All eight routines proved before and after with Zero 0.19.0 and Z3 5.4.1. We verified fresh, uncached proof receipts and replayed identical probes. Of 206 input/output pairs per architecture, only the 41 published answers satisfied the revised specs.
 
-For example, the original `has_dotdot` spec requires 0 on empty input and allows 0 or 1 on any nonempty path. It never examines the path bytes. The revised spec requires 1 exactly when a complete component equals `..`. So `../a` must return 1 and `a/..b` must return 0. The shipped routines already return both expected answers.
+For example, the original `has_dotdot` spec requires 0 on empty input and allows 0 or 1 on any nonempty path. It never examines the path bytes. The revised spec requires 1 exactly when a complete component equals `..`. So `../a` must return 1 and `a/..b` must return 0. That’s what the code returned all along.
 
 [Replay the changes](README.md#reproduce-the-before-and-after) · [Check new specs automatically](README.md#check-every-pull-request)
 

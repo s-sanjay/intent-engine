@@ -5,26 +5,30 @@
 
 ## Intent shows you what your specification forgot.
 
-Zero proves your code follows the spec. Intent checks whether the spec also allows a wrong answer.
+In the case of `has_dotdot`, it was the dots.
 
-In a file path, `..` means “go up one folder.” Zerolang’s [`has_dotdot`](https://github.com/vercel-labs/zerolang/tree/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/has_dotdot@0.0.0) looks for that step. For `../a`, the code says **yes**. So does the test.
+Give Zerolang’s [`has_dotdot`](https://github.com/vercel-labs/zerolang/tree/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/has_dotdot@0.0.0) the path `../a` and it returns `1` (“yes, this path goes up a directory”).
 
-The [original spec](https://github.com/vercel-labs/zerolang/blob/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/has_dotdot@0.0.0/spec.json) never checks for `..`. It allows either answer for any nonempty path. **A function that always says “no” would satisfy it.**
+Now suppose I submit a PR “optimizing” the whole function down to `return 0`. I’d fail [five of the eleven tests](https://github.com/vercel-labs/zerolang/blob/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/has_dotdot@0.0.0/tests/public.json) and still satisfy the [original spec](https://github.com/vercel-labs/zerolang/blob/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/has_dotdot@0.0.0/spec.json).
 
-The shipped code passes its tests. The gap is in what the proof guarantees.
+The spec says to return `0` for an empty path. For any other path, `0` or `1` will do. You don’t even have to read the path.
+
+We wrote Intent to ask one more question after `zero prove` succeeds. **What else would the spec have accepted?**
 
 [Install with uv](zerolang/README.md#install) · [Try it](zerolang/README.md#check-a-real-bundle) · [Add to CI](zerolang/README.md#check-every-pull-request) · [Use `$intent:zero-intent` in Codex](docs/codex.md#review-a-proved-zerolang-spec)
 
-### How does Intent find a gap?
+### Try it on `a.tar.gz`
 
-Take [`ext_off`](https://github.com/vercel-labs/zerolang/tree/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/ext_off@0.0.0). It finds the dot before the file extension. In `a.tar.gz`, that’s the dot before `gz`.
+[`ext_off`](https://github.com/vercel-labs/zerolang/tree/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/ext_off@0.0.0) finds the dot before the file extension. There are two dots here. We want the one before `gz`.
 
 ```text
 a.tar.gz
      ^ position 5, counting from 0
 ```
 
-The test expects `5`. After `zero prove` passes, Intent keeps the filename fixed and asks Zero’s `spec-eval` to check `-1` and each number from `0` through `8`. The original spec accepts both `5` and `-1` (“no extension”).
+Intent takes the filename and the expected answer (`5`) from the test. It keeps the filename, swaps in other answers and asks Zero’s `spec-eval` to check each one.
+
+The original spec rejects `1`, the first dot. Fair enough. It’s perfectly happy with `-1`, though, which means **this file has no extension**.
 
 ```text
 $ zero-intent check catalog/path/ext_off@0.0.0
@@ -35,18 +39,18 @@ It accepts -1 for all 10 inputs.
 Use --all to see all 5 examples.
 ```
 
-### What did the stronger specs change?
+We [sent Zerolang a patch](https://github.com/vercel-labs/zerolang/pull/1307) for four path functions on x86-64 and ARM64. The code already did the right thing on all 41 examples, so we left the machine code alone. All eight proofs still pass.
 
-Across four path routines, the original specs allowed a wrong answer in **30 of 41 examples**. With [our proposed changes](https://github.com/vercel-labs/zerolang/pull/1307), that fell to **0 of 41** on both x86-64 and ARM64. All eight routines still passed `zero prove` with the original machine code.
+Before the patch, we could get a wrong answer past the spec in **30 of 41 examples**. Afterwards, **0 of 41**. I’d be careful with that zero. We tried ten answers for `a.tar.gz`, for instance. We could still have missed something.
 
-That zero covers only the inputs and answers we tried. Other gaps may remain.
-
-### Check every pull request
+### Run it on pull requests
 
 ```sh
 zero-intent ci --base origin/main
 ```
 
-Intent checks new and changed specs without an AI model. If someone edits the examples too, it also checks the originals from the base branch. [Require the check](zerolang/README.md#check-every-pull-request) to block a change when a wrong answer slips through.
+This checks new and edited specs without calling an AI model. If the PR also edits the tests, Intent runs the examples from the base branch too.
+
+We tried putting the old `has_dotdot` spec back in a scratch checkout and deleting every test except the one for the empty path. That test passed, of course. [The CI check](zerolang/README.md#check-every-pull-request) still blocked the change.
 
 [Full results](zerolang/FINDINGS.md) · [Contribute](CONTRIBUTING.md) · [Standalone Intent v0.5.0](https://github.com/s-sanjay/intent-engine/tree/v0.5.0) · [Apache-2.0](LICENSE)

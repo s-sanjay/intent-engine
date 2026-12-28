@@ -1,6 +1,6 @@
 # Zero Intent
 
-**Does the spec allow a wrong answer?** Intent takes each example from the project's tests, keeps the input the same and tries different answers. Zero checks each answer against the spec.
+If your test says the answer is `5`, would the spec let you get away with `-1`? Intent tries it on the examples you already have.
 
 [Results from three repositories](FINDINGS.md) · [Checker](zero_intent.py) · [Reproduction script](replay.py)
 
@@ -15,7 +15,7 @@ uv tool install ./zerolang
 zero-intent check --help
 ```
 
-For the shorter command, run `source zerolang/intent.sh` in Bash. That optional function routes `zero intent` to the installed companion and delegates other calls to the original Zero executable. It lasts for the current shell. Zero itself stays unchanged. To run from the checkout without installing, use `./zerolang/zero-intent`.
+Prefer to type `zero intent`? Run `source zerolang/intent.sh` in Bash. It works for the current shell and leaves other Zero commands alone. To skip installation, use `./zerolang/zero-intent` from this checkout.
 
 ## Check a real bundle
 
@@ -27,13 +27,15 @@ git -C upstream-zero checkout 2396921b36497f7e0b954c6c7651432b06757849 -- catalo
 zero-intent check upstream-zero/catalog/path/ext_off@0.0.0 --evidence ext-review
 ```
 
-The command exits 1. The shipped code passes the test, but the spec allows a wrong answer in 5 of 10 examples. The default output shows one example. Add `--all` to see the other four.
+Expect exit code 1. Intent found five examples where the spec accepts a wrong answer. You’ll see `a.tar.gz` first. Add `--all` to see the other four.
 
 ### How the check works
 
-1. **Prove the code.** Intent runs `zero prove` with Z3 and the cache disabled. It stops if Zero cannot prove the original code against its spec.
-2. **Read the expected answer.** The [test](https://github.com/vercel-labs/zerolang/blob/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/ext_off@0.0.0/tests/public.json) asks for the dot before `gz` in `a.tar.gz`. It expects `5`, counting from zero.
-3. **Try different answers.** Intent sends the same eight filename bytes to `zero spec-eval` with each proposed answer. It checks the spec directly. The program never has to produce a wrong result.
+Intent runs `zero prove` with Z3 and the cache disabled. If the proof fails, it stops there.
+
+For `a.tar.gz`, the proof passes. The [test](https://github.com/vercel-labs/zerolang/blob/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/ext_off@0.0.0/tests/public.json) expects `5`, the position of the dot before `gz`. That’s what the code returns. So where did `-1` come from?
+
+We supplied it. Intent gave Zero’s `spec-eval` ten copies of the same filename, each with a different answer to check.
 
 | Proposed answer | Meaning | Original spec |
 |---|---|---|
@@ -41,7 +43,7 @@ The command exits 1. The shipped code passes the test, but the spec allows a wro
 | `-1` | No extension | Accepts |
 | `0` to `4`, `6` to `8` | Other positions, including the end of the filename | Rejects |
 
-The [original rule](https://github.com/vercel-labs/zerolang/blob/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/ext_off@0.0.0/spec.json#L8-L22) allows `-1` without checking whether an extension exists. The [proposed fix](https://github.com/vercel-labs/zerolang/pull/1307) requires an extension to be absent before it allows `-1`.
+The [original rule](https://github.com/vercel-labs/zerolang/blob/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/ext_off@0.0.0/spec.json#L8-L22) allows `-1` without checking whether an extension exists. The [proposed fix](https://github.com/vercel-labs/zerolang/pull/1307) allows `-1` only when the filename has no extension.
 
 Intent [chooses alternatives](zero_intent.py#L100-L108) from small numbers, neighbors of the expected answer, and values near the ends of the buffer. It stays within the allowed return range. For longer inputs, it checks a sample of positions. No model is involved.
 
