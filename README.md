@@ -7,24 +7,36 @@
 
 **Intent shows you what your specification forgot.**
 
-Take the [file extension routine in Zerolang's catalog](https://github.com/vercel-labs/zerolang/tree/7972e54f2991707bd0208eb3491b60b7089c4100/catalog/path/ext_off@0.0.0). Its own test expects offset `5` for `a.tar.gz`. The proved spec also accepts `-1`, meaning **no extension**.
+Where does the extension start in `a.tar.gz`? Zerolang’s [`ext_off` routine](https://github.com/vercel-labs/zerolang/tree/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/ext_off@0.0.0) returns `5`, the position of the last dot. Its test expects `5`. Its **spec also accepts `-1`**, meaning “no extension.”
+
+The shipped code passes its tests. The gap is in what the proof guarantees.
 
 ```text
 $ zero intent check catalog/path/ext_off@0.0.0
 zero prove  PROVED  (linux-x86_64)
-intent      5/10 flagged  (examples)
+intent      5 of 10 examples also accept a wrong answer
   Returning -1 every time satisfies the spec on all 10 examples.
 ```
 
-[Install with uv](zerolang/README.md#install) · [Reproduce this check](zerolang/README.md#check-a-real-bundle) · [Read the findings](zerolang/FINDINGS.md)
+[Install with uv](zerolang/README.md#install) · [Reproduce this check](zerolang/README.md#check-a-real-bundle) · [Add to CI](zerolang/README.md#check-every-pull-request)
 
-Intent runs a fresh proof, then asks Zero’s own evaluator which other answers satisfy the spec for the same inputs. A flagged answer shows what the proof leaves open. The search is bounded and needs no AI model.
+Intent runs a fresh proof, keeps the input fixed and asks Zero’s own evaluator which other answers the spec permits.
 
-**What changed when we fixed the specs?** We strengthened four x86-64 path specifications and their loop invariants. All four routines still proved on the original machine code. The same 41 public examples went from **30 flagged to 0**.
+**What changed when we strengthened the specs?** Across four path routines, **30 of 41 examples** also accepted a wrong answer on each architecture. After [the changes](zerolang/FINDINGS.md#stronger-path-specs-on-x86-64-and-arm64), all eight original routines still proved. The count fell to **0 of 41** on both x86-64 and ARM64.
 
-In Codex, try [`$intent:zero-intent`](docs/codex.md#review-a-proved-zerolang-spec) on an existing catalog bundle.
+A count of zero means no gap surfaced among the answers tested. The spec may still be incomplete.
 
-The Zerolang extension is in preview. The [standalone tool](https://github.com/s-sanjay/intent-engine/tree/v0.5.0) remains available.
+### Why use Intent after the first review?
+
+A prompt works for a one-time check. Intent checks every new or changed catalog spec on each pull request without calling a model.
+
+```sh
+zero-intent ci --base origin/main
+```
+
+If the pull request edits the examples, Intent also replays the originals from the base branch. [Make the check required](zerolang/README.md#check-every-pull-request) to block changes that permit a conflicting answer or can’t be checked.
+
+[Explore the findings](zerolang/FINDINGS.md) · [Use `$intent:zero-intent` in Codex](docs/codex.md#review-a-proved-zerolang-spec) · [Standalone Intent](https://github.com/s-sanjay/intent-engine/tree/v0.5.0)
 
 <details>
 <summary>Standalone Intent v0.5.0 guide</summary>

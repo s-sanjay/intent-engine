@@ -6,6 +6,10 @@ Open this repository at its root. Follow the [Zero setup](../zerolang/README.md#
 
 > $intent:zero-intent Check my existing bundle with its own public cases. Show one input where Zero accepts two different answers. Leave the code and spec untouched.
 
+> $intent:zero-intent Review catalog changes since origin/main. Replay the original examples if they changed. Show me which answers a proof still allows.
+
+For every pull request, [run the same checker without Codex](../zerolang/README.md#check-every-pull-request).
+
 The v0.5.0 tag below contains the original four skills. The new review skill is on `main`.
 
 ## Standalone Intent

@@ -7,6 +7,10 @@ Work from the target project's root. The examples below use `intent` to mean one
 - When uv and Git are available and dependency downloads are permitted, use `uvx --from git+https://github.com/s-sanjay/intent-engine@v0.5.0 intent`. This fetches the tagged CLI into uv's cache. It does not install a global tool.
 - If execution is unavailable, use source and tests to make progress. Say which checks remain unrun. Never claim to have compared a program based on a predicted result.
 
+## Zerolang specifications
+
+Use the separate `zero-intent` companion for native Zero bundles. Run `zero-intent check BUNDLE` for one routine or `zero-intent ci --base BASE_REF` for a catalog change. Exit 1 requires review and exit 2 is inconclusive. A clean result covers only the examples and proposed answers tested.
+
 ## One behavior at a time
 
 `intent list` finds files named `intent.toml` under `contracts/`. For an existing rule, pass its full ID or its TOML file path. Use the file path for examples outside that tree. Only run `init` when authoring a new contract. `init --from` copies prose and creates sample rules that need replacing.
