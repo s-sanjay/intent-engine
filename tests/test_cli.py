@@ -42,6 +42,38 @@ class CLI(unittest.TestCase):
         self.run_cli("demo", "missing", status=2)
         self.assertEqual(list(self.root.iterdir()), [])
 
+    def test_inline_challenge_needs_only_examples(self):
+        args = ("challenge", "--rule", "x >= 50", "--no", "49", "--yes", "51")
+        out = self.run_cli(*args)
+        self.assertIn("Your examples fit both x >= 50 and x > 50.", out)
+        self.assertIn("Try x=50. The first gives true, the second false.", out)
+        report = json.loads(self.run_cli(*args, "--strict", "--json", status=1))
+        self.assertFalse(report["ok"])
+        rule, = report["contracts"]
+        self.assertEqual(rule["size"], 3)
+        self.assertEqual(rule["domain"]["x"], {"min": 49, "max": 51})
+        self.assertEqual(rule["review"]["status"], "pending")
+        fixed = self.run_cli(*args, "50", "--strict")
+        self.assertIn("No missed changes", fixed)
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_inline_challenge_preserves_the_supplied_answers(self):
+        self.assertIn("Try x=0", self.run_cli(
+            "challenge", "--rule", "x >= 0", "--no", "-1", "--yes", "1"))
+        bad = self.run_cli("challenge", "--rule", "x > 50", "--no", "49", "--yes", "50", status=1)
+        self.assertIn("expected True, got False", bad)
+        self.assertNotIn("fit both", bad)
+
+    def test_inline_challenge_refuses_invalid_or_mixed_inputs(self):
+        rule = ("--rule", "x >= 0")
+        samples = ("--no", "-1", "--yes", "1")
+        for args in (rule, samples, (*rule, "--yes", "1"), (*rule, "--yes", "1", "1"),
+                     (*rule, "--no", "0", "--yes", "100000"), (*rule, *samples, "--require-approval"),
+                     ("a.toml", *rule, *samples), ("--rule", "unknown >= 0", *samples),
+                     ("--rule", "print(x)", *samples)):
+            with self.subTest(args=args):
+                self.run_cli("challenge", *args, status=2)
+
     def test_init_strict_approve_drift(self):
         self.run_cli("init", "demo.cap")
         path = self.root/"contracts/demo/cap/intent.toml"

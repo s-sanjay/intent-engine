@@ -38,6 +38,12 @@ def parser():
         p.add_argument("--strict", action="store_true", help="fail on warnings")
         p.add_argument("--require-approval", action="store_true")
         p.add_argument("--html", type=Path, metavar="REPORT.html", help="write an offline review report")
+        if name == "challenge":
+            p.add_argument("--rule", help="check a yes/no rule for integer x without a contract file")
+            p.add_argument("--yes", nargs="+", type=int, metavar="X", help="examples that should return true")
+            p.add_argument("--no", nargs="+", type=int, metavar="X", help="examples that should return false")
+            p.epilog = ("Try intent challenge --rule 'x >= 50' --no 49 --yes 51. "
+                        "Checks integers between the smallest and largest examples, inclusive.")
     command("show", "inspect the contract, evidence and review digest")
     p = command("explain", "explain one input, for example hi=0 lo=1")
     p.add_argument("pairs", nargs="*", metavar="NAME=VALUE")
@@ -207,8 +213,43 @@ def details(r, target, verbose=False):
                 print("        Check with the source before adding this case.")
 
 
+def inline_rule(args):
+    """Use the ordinary contract checker, with the example endpoints as bounds."""
+    require(args.rule and not args.target, "supply --rule with --yes or --no instead of a contract path")
+    require(not args.require_approval, "approval requires a saved contract")
+    examples = [{"input": {"x": x}, "name": f"x={x}", "expected": expected}
+                for expected, values in ((False, args.no), (True, args.yes)) for x in values or []]
+    xs = [ex["input"]["x"] for ex in examples]
+    require(len(xs) >= 2, "give at least two integer examples, e.g. --no 49 --yes 51")
+    lo, hi = min(xs), max(xs)
+    return Contract({
+        "schema": 1, "id": "inline.rule", "title": "Check a yes/no rule",
+        "source": "Command line", "intent": args.rule, "scope": f"Integers {lo} through {hi}",
+        "domain": {"x": {"min": lo, "max": hi}},
+        "rules": [{"id": "R1", "description": args.rule, "when": "otherwise", "expect": args.rule}],
+        "examples": examples,
+    })
+
+
+def inline_summary(report):
+    if report["errors"]:
+        for issue in report["issues"]:
+            print(issue["message"])
+        return
+    changes = [m for m in report["mutations"] if m["status"] == "survived"]
+    if not changes:
+        print(f"No missed changes found in the range tested. {report['scope']}.")
+        return
+    for m in changes:
+        other = m["change"].removeprefix("expect = ")
+        alternative = js(m["alternative"]) if m["alternative"] is not None else "invalid"
+        print(f"Your examples fit both {report['intent']} and {other}.")
+        print(f"Try x={m['input']['x']}. The first gives {js(m['original'])}, the second {alternative}.")
+
+
 def suite(args):
-    contracts = discover(args.target)
+    inline = args.action == "challenge" and any(v is not None for v in (args.rule, args.yes, args.no))
+    contracts = [inline_rule(args)] if inline else discover(args.target)
     reports = [inspect(c, mutations=args.action == "challenge", strict=args.strict,
                        require_approval=args.require_approval) for c in contracts]
     result = {"version": __version__, "ok": all(r["ok"] for r in reports), "contracts": reports}
@@ -216,6 +257,8 @@ def suite(args):
         write_report(args.html, result)
     if args.json:
         print(js(result))
+    elif inline:
+        inline_summary(reports[0])
     else:
         print(f"\nIntent {__version__}   /   {args.action}\n")
         for c, r in zip(contracts, reports):

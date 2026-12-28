@@ -28,7 +28,7 @@ def review(c):
 
 def inspect(c, *, mutations=False, strict=False, require_approval=False):
     r = c.assess()
-    r["review"] = review(c)
+    r["review"] = review(c) if c.path is not None else {"status": "pending"}
     if mutations and not r["errors"]:
         r["mutations"] = list(c.challenge())
         count = sum(m["status"] == "survived" for m in r["mutations"])
