@@ -271,36 +271,68 @@ def check(args, out):
     return report
 
 
-def describe(report):
+def input_label(row):
+    """Show readable buffers without losing non-text bytes or independent parameters."""
+    inputs = row["inputs"]
+    parts = []
+    for name, value in inputs.items():
+        if name.endswith("_hex") and isinstance(value, str):
+            data = bytes.fromhex(value)
+            try:
+                label = json.dumps(data.decode("utf-8"))
+            except UnicodeDecodeError:
+                label = repr(data)
+            if set(inputs) == {name, "len"} and inputs["len"] == len(data):
+                return f"{name[:-4]}={label}"
+            parts.append(f"{name[:-4]}={label}")
+        else:
+            parts.append(f"{name}={value!r}")
+    return ", ".join(parts) or repr(row["name"])
+
+
+def describe(report, *, show_all=False):
     rows = report["cases"]
-    print(f"zero prove  {report['proof']}  ({report['target']})")
-    alternatives = sum(row["status"] == "ALTERNATIVE_ACCEPTED" for row in rows)
-    rejected = sum(row["status"] == "EXAMPLE_REJECTED" for row in rows)
-    if alternatives:
-        noun = "example" if len(rows) == 1 else "examples"
-        verb = "accepts" if alternatives == 1 else "accept"
-        print(f"intent      {alternatives} of {len(rows)} {noun} also {verb} a wrong answer")
+    count = len(rows)
+    noun = "example" if count == 1 else "examples"
+    print(f"Proof passed ({report['target']}).")
+    if not report["findings"]:
+        print(f"No gap found in {count} {noun} among the answers tested.")
+        print("The spec may still be incomplete.")
+        return
+
+    constants = report["constant_alternatives"]
+    conflicts = [r for r in rows if r["status"] == "ALTERNATIVE_ACCEPTED"]
+    rejected = [r for r in rows if r["status"] == "EXAMPLE_REJECTED"]
+    if conflicts:
+        print(f"The spec allows a wrong answer in {len(conflicts)} of {count} {noun}.")
+        if constants and count > 1:
+            print(f"It accepts {constants[0]} for all {count} inputs.")
     if rejected:
-        print(f"intent      the spec rejects the expected answer in {rejected} of {len(rows)} cases")
-    if report["basis"] != "examples":
-        print(f"intent      review the {report['basis']}")
-    elif not report["findings"]:
-        noun = "example" if len(rows) == 1 else "examples"
-        print(f"intent      no gap found in {len(rows)} {noun} among the answers tested")
-        print("            The specification may still be incomplete.")
-    for value in report["constant_alternatives"]:
-        print(f"  Returning {value} every time satisfies the spec on all {len(rows)} examples.")
-    for row in rows:
-        if row["status"] == "NO_WITNESS":
-            continue
-        values = []
-        for k, value in row["inputs"].items():
-            if k.endswith("_hex") and isinstance(value, str):
-                k, value = k[:-4], bytes.fromhex(value)
-            values.append(f"{k}={value!r}")
-        label = "ceil" if row["status"] == "REVIEW_ROUNDING" else "expected"
-        print(f"  {row['name']!r}  {', '.join(values)}")
-        print(f"    {label} {row['expected']}   spec accepts {row['accepted']}")
+        print(f"The spec rejects the expected answer in {len(rejected)} of {count} {noun}.")
+
+    if show_all:
+        selected = [row for row in rows if row["status"] != "NO_WITNESS"]
+    else:
+        # If one answer always works, show an input where that answer is wrong.
+        selected = [r for r in rows if r["status"] == "REVIEW_ROUNDING"]
+        if conflicts:
+            selected.append(next((r for r in conflicts if constants and
+                                  r["expected"] != constants[0]), conflicts[0]))
+        selected.extend(rejected[:1])
+    for row in selected:
+        expected = row["expected"]
+        other = ", ".join(str(v) for v in row["accepted"] if v != expected)
+        if row["status"] == "REVIEW_ROUNDING":
+            detail = f"rounding up gives {expected}, spec accepts {other}"
+        elif row["status"] == "EXAMPLE_REJECTED":
+            detail = f"spec rejects the expected answer {expected}"
+            if other:
+                detail += f", accepts {other}"
+        else:
+            detail = f"expected {expected}, spec also accepts {other}"
+        print(f"  {input_label(row)}  {detail}")
+    if len(selected) < report["findings"]:
+        print(f"Use --all to see all {report['findings']} examples.")
 
 
 def git(*args):
@@ -356,7 +388,7 @@ def ci(args, out):
                 result = check(argparse.Namespace(bundle=bundle, cases=cases, limit=args.limit,
                                contract=None, hex=None, hints=None, target=None, spec=None,
                                func=None, offset=None, length=None), evidence)
-                describe(result)
+                describe(result, show_all=True)
                 if result["findings"]:
                     blocked.add(bundle)
                     status = max(status, 1)
@@ -385,7 +417,9 @@ def main():
     for subcommand in (gate, cmd):
         subcommand.add_argument("--limit", type=int, default=32, help="highest small index to try (1..256)")
         subcommand.add_argument("--evidence", type=Path, help="create a fresh directory for native JSON evidence")
-    cmd.add_argument("--json", action="store_true", help="print the summary as JSON")
+    display = cmd.add_mutually_exclusive_group()
+    display.add_argument("--all", action="store_true", help="show every example that needs review")
+    display.add_argument("--json", action="store_true", help="print the full report as JSON")
     args = parser.parse_args()
     try:
         with tempfile.TemporaryDirectory() as temp:
@@ -397,7 +431,7 @@ def main():
         if args.json:
             print(json.dumps(result))
         else:
-            describe(result)
+            describe(result, show_all=args.all)
         return 1 if result["findings"] else 0
     except CHECK_ERRORS as exc:
         print(f"zero-intent: inconclusive: {exc}", file=sys.stderr)

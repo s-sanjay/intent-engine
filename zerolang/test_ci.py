@@ -92,4 +92,42 @@ class CatalogGate(unittest.TestCase):
             fixture["findings"] = 1
             cli.describe(fixture)
         self.assertIn("may still be incomplete", output.getvalue())
-        self.assertIn("1 of 2 examples also accepts a wrong answer", output.getvalue())
+        self.assertIn("The spec allows a wrong answer in 1 of 2 examples.", output.getvalue())
+
+    def test_short_report_shows_where_the_constant_is_wrong(self):
+        cases = [
+            {"status": "ALTERNATIVE_ACCEPTED", "name": "dotfile", "expected": -1,
+             "accepted": [-1, 3], "inputs": {"path_hex": b"/a/.env".hex(), "len": 7}},
+            {"status": "ALTERNATIVE_ACCEPTED", "name": "double_ext", "expected": 5,
+             "accepted": [5, -1], "inputs": {"path_hex": b"a.tar.gz".hex(), "len": 8}},
+        ]
+        report = {"target": "linux-x86_64", "findings": 2, "cases": cases,
+                  "constant_alternatives": [-1]}
+        with contextlib.redirect_stdout(io.StringIO()) as short:
+            cli.describe(report)
+        self.assertIn('path="a.tar.gz"  expected 5, spec also accepts -1', short.getvalue())
+        self.assertIn("It accepts -1 for all 2 inputs.", short.getvalue())
+        self.assertNotIn("/a/.env", short.getvalue())
+        self.assertIn("--all", short.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()) as full:
+            cli.describe(report, show_all=True)
+        self.assertIn('path="/a/.env"  expected -1, spec also accepts 3', full.getvalue())
+        self.assertIn("a.tar.gz", full.getvalue())
+        self.assertNotIn("--all", full.getvalue())
+
+    def test_mixed_findings_keep_rejected_examples_visible(self):
+        report = {"target": "linux-x86_64", "findings": 2, "constant_alternatives": [],
+                  "cases": [{"status": "ALTERNATIVE_ACCEPTED", "inputs": {"n": 7},
+                             "expected": 0, "accepted": [0, 1]},
+                            {"status": "EXAMPLE_REJECTED", "inputs": {"n": 9},
+                             "expected": 0, "accepted": [2]}]}
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            cli.describe(report)
+        self.assertIn("n=7  expected 0, spec also accepts 1", output.getvalue())
+        self.assertIn("n=9  spec rejects the expected answer 0, accepts 2", output.getvalue())
+
+    def test_buffer_display_escapes_controls_and_preserves_lengths(self):
+        self.assertEqual(cli.input_label({"inputs": {"buf_hex": "410a", "len": 2}}),
+                         'buf="A\\n"')
+        self.assertEqual(cli.input_label({"inputs": {"buf_hex": "ff", "len": 0}}),
+                         "buf=b'\\xff', len=0")
