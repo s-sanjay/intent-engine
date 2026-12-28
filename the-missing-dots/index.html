@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://s-sanjay.github.io/intent-engine/the-missing-dots/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://s-sanjay.github.io/intent-engine/the-missing-dots/">
+<meta property="og:title" content="The spec for has_dotdot forgot the dots">
+<meta property="og:description" content="We got a 73-byte function down to three bytes by ignoring its input. Zero proved our version correct.">
+<title>The spec for has_dotdot forgot the dots</title>
+<meta name="description" content="We built Intent to find out when a test asks for more than a formal proof. Then we proved a three-byte function that ignores its input.">
+<meta name="color-scheme" content="light dark">
+<style>:root{
+ --paper:#fcfbf7;--ink:#202623;--deep:#103c36;--muted:#566861;--rust:#b34110;--line:#d7ded5;
+ --panel:#eff2ec;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;--sans: -apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;
+ --pass:#006944;--fail:#9c390e;--terminal:#102f2a;--onterm:#effaf6;
+}
+*{box-sizing:border-box}
+html{background:var(--paper);color:var(--ink);-webkit-text-size-adjust:100%;scroll-padding:1.8rem}
+body{max-width:44rem;margin:auto;font:1.32rem/1.56 Georgia,'Times New Roman',serif;width:calc(100% - 3.2rem);text-rendering:optimizeLegibility}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:2.1rem 0 1.35rem;gap:1em}
+header span,small{font:normal .82rem/1.5 var(--mono);color:var(--muted)}
+header i{color:var(--rust);font-style:normal;margin:0 .2rem}
+.logo,.logo svg{display:block;width:8.6rem;height:auto;color:var(--deep)}
+a{color:var(--deep);text-decoration:underline;text-decoration-color:var(--rust);text-decoration-thickness:.065em;text-underline-offset:.16em}
+a:focus-visible,button:focus-visible,summary:focus-visible,.sheet:focus-visible{outline:3px solid var(--rust);outline-offset:3px}
+a:hover{color:var(--rust)}
+h1,h2{font-family:var(--sans);line-height:1.09;color:var(--deep);letter-spacing:-.044em;text-wrap:balance}
+h1{font-size:clamp(2.28rem,7.2vw,3.85rem);margin:3.4rem 0 2.1rem;font-weight:740}
+h1 code{font-size:.88em;letter-spacing:-.052em;color:var(--rust);white-space:nowrap;background:none;padding:0}
+h2{font-size:clamp(1.65rem,4.4vw,2.16rem);margin:3.15rem 0 1.3rem;letter-spacing:-.035em}
+p{margin:0 0 1.18em;text-wrap:pretty}
+code{font: .82em/1.35 var(--mono);color:var(--deep);background:var(--panel);border-radius:.19em;padding:.055em .19em;overflow-wrap:anywhere}
+pre{overflow:auto;background:var(--panel);border-left:3px solid var(--deep);padding:1rem 1.32rem;margin:1.35em 0;tab-size:2;font-size:1.03rem;line-height:1.6;white-space:pre-wrap}
+pre code{background:transparent;line-height:inherit;font-size:inherit;color:inherit;padding:0}
+.asm,.cli{background:var(--terminal);color:var(--onterm);border:none;border-radius:4px}
+.asm{font-size:1.16rem;padding:1.3rem 1.65rem}
+.asm span{color:#ffb38d}
+.cli{font-size:.955rem}
+.proved{padding:.75rem 1rem;color:var(--pass);font-weight:bold;letter-spacing:.09em;border-color:var(--pass)}
+.proved code{font-weight:700}
+.dots code{color:var(--rust);font-weight:bold;background:none;font-size:2.5rem;line-height:.6;padding:0}
+table{border-collapse:collapse;width:100%;margin:1.8rem 0;font: .97rem/1.4 var(--sans);font-variant-numeric:tabular-nums;text-align:left}
+th,td{border-bottom:1px solid var(--line);padding:.77rem .6rem}
+th{color:var(--muted);font-size:.88em;font-weight:600}td:not(:first-child){font: .97em var(--mono)}
+article>table tbody tr:last-child td:last-child{font-weight:700;color:var(--rust)}
+figure,details{margin:1.6em 0;padding:1.2rem 1.3rem;border:1px solid var(--line);border-radius:5px;background:var(--panel);font:1rem/1.5 var(--sans)}
+figcaption,summary{color:var(--deep);font-size:1.1em;font-weight:620}summary{cursor:pointer}details>p{margin-top:1em}
+.answers{margin:.97em 0 1.25em;display:grid;grid-template-columns:repeat(9,1fr) 3.1fr;gap:.3rem}
+button{border:1px solid var(--line);font:1.15rem/1.45 var(--mono);border-radius:4px;background:var(--paper);color:var(--deep);padding:.4rem 0 .3rem;cursor:pointer}
+button b{display:block;font-weight:500}
+button span{font-size:.73em;display:block}
+button[aria-label*="end"] b,button:last-child b{font: .8em/1.8 var(--sans)}
+button:hover{border-color:var(--rust)}button[aria-pressed=true]{background:var(--deep);color:var(--paper);border-color:var(--deep)}
+.verdict{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.7rem 0 1.05rem}
+.verdict div{display:flex;flex-direction:column;align-items:center;border-right:1px solid var(--line)}
+.verdict div:last-child{border:none}
+.verdict span{color:var(--muted);font-size:.92em}
+.verdict strong{font-size:1.1em}
+.pass{color:var(--pass)}.fail{color:var(--fail)}
+small{display:block;font-size:.76rem}
+.sheet{max-height:23rem;overflow:auto;background:var(--paper)}
+.sheet table{margin:0;font: .85rem var(--mono)}
+.sheet th{position:sticky;top:0;background:var(--terminal);color:var(--onterm);font: .85rem var(--sans)}
+.sheet td{white-space:nowrap;font-size:.94em;padding:.56rem .55rem}
+hr{margin:3.3rem 0 1.45rem;border:0;border-top:1px solid var(--line)}
+footer{font:1rem/1.61 var(--sans);color:var(--muted);padding-bottom:3.7rem}
+::selection{background:#ffe1c2;color:#1e3026}
+@media(max-width:650px){
+ body{width:calc(100% - 2.65rem);font-size:1.18rem;line-height:1.52}
+ header{padding:1.25rem 0 1rem}header span{font-size:.68rem;text-align:right}header i{margin:0}.logo,.logo svg{width:6.9rem}
+ h1{margin:2.4rem 0 1.55rem;line-height:1.08;font-size:clamp(2.25rem,9.7vw,3rem)}
+ h1 br{display:none}h1 code{display:block;width:max-content}
+ h2{margin:2.3rem 0 1.22rem}
+ pre,.cli{font-size:.84rem;padding:.95rem .82rem;line-height:1.55}
+ .asm{font-size:1rem;padding:1rem 1.14rem}
+ table{font-size:.86rem}th,td{padding:.6rem .3rem}td:first-child{width:36%}
+ figure,details{padding:1rem .8rem;font-size:.9rem}
+ .answers{grid-template-columns:repeat(5,1fr);gap:.25rem}
+ button:last-child b{font-size:.66em;line-height:1.2;max-width:4.2rem;margin:auto}
+ .verdict span{font-size:.81em}.verdict{gap:.26rem}.verdict strong{font-size:.97em}small{font-size:.71rem}
+}
+@media(max-width:370px){.verdict span{font-size:.725em}header span{max-width:8rem}table{font-size:.76rem}body{width:calc(100% - 2.1rem)}button:last-child b{font-size:.59em}}
+@media(prefers-color-scheme:dark){
+ :root{--paper:#112420;--ink:#f1eee7;--deep:#d8f7e7;--muted:#b5cabf;--rust:#ff9d6b;--line:#3b534c;--panel:#1c332f;--pass:#8bdfba;--fail:#ffab81;--terminal:#0c1918}
+}
+@media print{
+ body{width:auto;font-size:11pt}header{padding:.4rem 0}h1{margin:1.6rem 0 1rem;font-size:27pt}h2{font-size:17pt;margin:1.4rem 0 .75rem}h2,pre{break-after:avoid}
+ table,pre{break-inside:avoid}figure,details{display:none!important}pre,.asm,.cli{font:10pt/1.4 var(--mono);color:#111;border:1px solid #aaa;background:white}.asm span{color:#111}footer{font-size:10pt}
+}
+</style></head><body>
+<header><a class="logo" href="https://github.com/s-sanjay/intent-engine" aria-label="Intent on GitHub"><svg xmlns="http://www.w3.org/2000/svg" width="485" height="129" viewBox="0 0 485 129" role="img" aria-label="Intent">
+  <link rel="canonical" href="https://s-sanjay.github.io/intent-engine/the-missing-dots/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://s-sanjay.github.io/intent-engine/the-missing-dots/">
+<meta property="og:title" content="The spec for has_dotdot forgot the dots">
+<meta property="og:description" content="We got a 73-byte function down to three bytes by ignoring its input. Zero proved our version correct.">
+<title>Intent</title>
+  <g fill="currentColor" font-family="DejaVu Sans Mono, Courier New, monospace" font-size="24" font-weight="700" style="white-space:pre;letter-spacing:0" xml:space="preserve">
+    <text x="84" y="22"> _       _             _</text>
+    <text x="84" y="46">(_)_ __ | |_ ___ _ __ | |_</text>
+    <text x="84" y="70">| | '_ \| __/ _ \ '_ \| __|</text>
+    <text x="84" y="94">| | | | | ||  __/ | | | |_</text>
+    <text x="84" y="118">|_|_| |_|\__\___|_| |_|\__|</text>
+    <text x="7" y="70" fill="var(--rust)">__ </text>
+    <text x="7" y="94" fill="var(--rust)">\ \</text>
+    <text x="7" y="118" fill="var(--rust)">/_/</text>
+  </g>
+</svg>
+</a>
+<span>Engineering notes <i>/</i> 6 min read</span></header>
+<main><article><h1 id="the-spec-for-has_dotdot-forgot-the-dots">The spec for <code>has_dotdot</code><br> forgot the dots</h1>
+<p>Here’s my three-byte implementation of <code>has_dotdot</code> for x86-64.</p>
+<pre class="asm"><code><span>31 c0</span>    xor eax, eax
+<span>c3</span>       ret</code></pre>
+<p>I shaved 70 bytes off <a href="https://github.com/vercel-labs/zerolang/blob/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/has_dotdot@0.0.0/src/x86_64/has_dotdot.hex">Zerolang’s version</a> by getting rid of the part where it looks at the path.</p>
+<p>The function is supposed to tell you whether a path contains a <code>..</code> component. Give it <code>../a</code> and the answer is yes. Give it <code>a/..b</code> and the answer is no. Mine says no to everything. It would fail <a href="https://github.com/vercel-labs/zerolang/blob/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/has_dotdot@0.0.0/tests/public.json">five of the eleven tests</a>.</p>
+<p>Zerolang can prove things about machine code. We took a copy of the routine’s contract and changed just the code length and hash to identify my three bytes. Then we asked Zero to prove my version correct against the original spec.</p>
+<pre class="proved"><code>PROVED</code></pre>
+<p>Before anybody files a bug against the solver, take a minute and <a href="https://github.com/vercel-labs/zerolang/blob/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/has_dotdot@0.0.0/spec.json">read the spec</a>.</p>
+<p>It says to leave memory alone. Return zero for an empty path. For any other path, either zero or one will do.</p>
+<p>My implementation is downright conscientious about leaving memory alone.</p>
+<p>Zerolang’s own implementation gets all eleven examples right. We found the omission by checking the files exactly as they were in the catalog. The three-byte version came later, when we got tired of saying it <em>would</em> pass and decided to <a download="replay.zip" href="replay.zip">get the receipt</a>.</p>
+<h2 id="how-i-got-here-from-sqlite">How I got here from SQLite</h2>
+<p>I started out wanting to rewrite SQLite. I was being very sensible about scope. Next on the list were Tantivy, Lucene, Kafka and Postgres.</p>
+<p>What I liked about <a href="https://github.com/vercel-labs/zerolang"><code>zero prove</code></a> was the prospect of checking a rewrite for <em>every</em> allowed input. Given a formal spec, Zero can do that for a routine it knows how to model.</p>
+<p>How much of SQLite’s behavior could I trust a coding agent to write down, though? Let it misunderstand one peculiarity of SQLite and faithfully implement its misunderstanding, and I’ve got a beautifully verified compatibility bug.</p>
+<p>I built the first version of <a href="https://github.com/s-sanjay/intent-engine">Intent</a> with Codex. It had rules, examples, approvals, a CLI, the works. Somebody who tried it asked why they couldn’t just give Codex a good prompt.</p>
+<p>The CLI was considerably better developed than my answer to this question.</p>
+<p>We gave two fresh Codex sessions the same prompt to port SQLite’s three-argument <code>substr</code> to JavaScript and fuzz it against SQLite. Same model. One session also got Intent.</p>
+<p><a href="https://github.com/s-sanjay/intent-engine/blob/195b0dd5ef0c31f98056c0e24ecc1b31d4649e1b/examples/sqlite-rewrite/README.md#same-model-same-task">Both final ports passed all 9,637 independent cases.</a> Then we deliberately broke one.</p>
+<pre class="sql"><code>SELECT substr(&#39;abc&#39;, 0, 2);</code></pre>
+<p>SQLite gives you <code>'a'</code>. Our change gave you <code>'ab'</code>. We’d helpfully “fixed” the starting position to be one, on the grounds that SQLite strings are indexed from one. Turns out if you start at zero, you’ve already spent one of your two characters by the time you get to the <code>a</code>.</p>
+<p>Intent caught it. So did the fuzzer the other session wrote.</p>
+<p>I’d keep the fuzzer. I was more interested in checking the rules themselves, and Zerolang had handed us a way to do it. For a bunch of routines, the formal spec and the tests were sitting right there in the same directory.</p>
+<p>How often do the tests insist on something the proof lets slide?</p>
+<h2 id="run-the-test-backwards-sort-of">Run the test backwards, sort of</h2>
+<p>Say you’re writing the test for <a href="https://github.com/vercel-labs/zerolang/tree/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/ext_off@0.0.0"><code>ext_off</code></a>. It finds the dot before the file extension. There are two dots in <code>a.tar.gz</code>. You want the one before <code>gz</code>.</p>
+<pre class="text"><code>a.tar.gz
+     ^ position 5, counting from zero</code></pre>
+<p>Normally you give the function <code>a.tar.gz</code> and check that you get back <code>5</code>. The function obliges.</p>
+<p>So where did the <code>-1</code> in this output come from?</p>
+<pre class="cli"><code>$ zero-intent check catalog/path/ext_off@0.0.0
+Proof passed (linux-x86_64).
+The spec allows a wrong answer in 5 of 10 examples.
+It accepts -1 for all 10 inputs.
+  path=&quot;a.tar.gz&quot;  expected 5, spec also accepts -1
+Use --all to see all 5 examples.</code></pre>
+<p>We put it there.</p>
+<p>Zero comes with a wonderfully useful command called <code>spec-eval</code>. You can hand it an input <strong>and a proposed answer</strong> and ask whether the spec allows that combination. You can do this as many times as you like without changing a single byte of the program.</p>
+<p>That became the <a href="https://github.com/s-sanjay/intent-engine/blob/195b0dd5ef0c31f98056c0e24ecc1b31d4649e1b/zerolang/zero_intent.py">Zerolang version of Intent</a>. Run a fresh proof. Read the project’s own examples. Keep the inputs fixed and try the expected answer, its neighbors, a few small numbers and values around the ends of the buffer. We count an answer as rejected only if Zero says it violates the spec. A timeout fails the check. None of this needs a model.</p>
+<p>For this filename we tried <code>-1</code> and every number from <code>0</code> through <code>8</code>. The spec rejected <code>1</code>, the first dot. Fair enough. It accepted <code>-1</code>, meaning <em>this file has no extension</em>.</p>
+<p>You can see why in <a href="https://github.com/vercel-labs/zerolang/blob/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/ext_off@0.0.0/spec.json#L8-L22">the first branch of the rule</a>. If you return a position, you have to justify it. If you say you couldn’t find anything, it takes your word for it.</p>
+<figure id="example" hidden>
+<figcaption>Pick an answer for <code>a.tar.gz</code></figcaption>
+<div role="group" aria-label="Try a byte offset or no extension" class="answers"><button type="button" data-n="0" aria-label="0, a" aria-pressed="false"><b>a</b><span>0</span></button><button type="button" data-n="1" aria-label="1, ." aria-pressed="false"><b>.</b><span>1</span></button><button type="button" data-n="2" aria-label="2, t" aria-pressed="false"><b>t</b><span>2</span></button><button type="button" data-n="3" aria-label="3, a" aria-pressed="false"><b>a</b><span>3</span></button><button type="button" data-n="4" aria-label="4, r" aria-pressed="false"><b>r</b><span>4</span></button><button type="button" data-n="5" aria-label="5, ." aria-pressed="false"><b>.</b><span>5</span></button><button type="button" data-n="6" aria-label="6, g" aria-pressed="false"><b>g</b><span>6</span></button><button type="button" data-n="7" aria-label="7, z" aria-pressed="false"><b>z</b><span>7</span></button><button type="button" data-n="8" aria-label="8, end" aria-pressed="false"><b>end</b><span>8</span></button><button type="button" data-n="-1" aria-label="-1, no extension" aria-pressed="true"><b>no extension</b><span>-1</span></button></div><div class="verdict" role="status" aria-live="polite" aria-atomic="true"></div>
+<small>From Zero’s saved evaluations. The public test expects 5.</small></figure><h2 id="when-have-you-seen-two-dots">When have you seen two dots?</h2>
+<p>We started with the four x86-64 path routines that had specs in <a href="https://github.com/vercel-labs/zerolang/tree/7972e54f2991707bd0208eb3491b60b7089c4100/catalog">our snapshot of the catalog</a>. All four let a wrong answer through. We <a href="https://github.com/s-sanjay/intent-engine/commit/e5e22afdb66470f3f092a70c34a3640f4b0a611e">ran the same checker</a> on the five routines with specs in the string and time directories and came up empty.</p>
+<p>Then we <a href="https://github.com/vercel-labs/zerolang/pull/1307">sent a patch</a> for the four path routines on both x86-64 and ARM64. We left the machine code alone. For <code>has_dotdot</code>, the <a href="https://github.com/s-sanjay/zerolang/blob/2dd73ad884af9696cde6f05c49cc4d3b72ebc29e/catalog/path/has_dotdot@0.0.0/spec.json">new rule</a> says to return one if and only if a whole path component equals <code>..</code>.</p>
+<p>Imagine you’ve read the first four bytes of a path, <code>a/..</code>.</p>
+<pre class="text"><code>a/..     end of path     yes
+a/../b   next byte /     yes
+a/..b    next byte b     no</code></pre>
+<p>You’ve just read the second dot. Have you found a <code>..</code> component yet? Depends on what you read next.</p>
+<p>The x86-64 routine already keeps track of this in a register. At the top of the loop, when <code>r8</code> holds <code>2</code>, the current component consists of exactly two dots <em>so far</em>. We had to <a href="https://github.com/s-sanjay/zerolang/blob/2dd73ad884af9696cde6f05c49cc4d3b72ebc29e/catalog/path/has_dotdot@0.0.0/proof/x86_64/proof.json#L51-L528">explain that to the prover</a>, along with one other useful fact. If any completed component had been <code>..</code>, we’d have returned already.</p>
+<p>That’s a loop invariant. I find it easier to read in the assembly than in the JSON.</p>
+<p>We asked Zero to check both implementations against both specs.</p>
+<table>
+<thead>
+<tr class="header">
+<th>x86-64 implementation</th>
+<th>Original spec</th>
+<th>Proposed spec</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Zerolang’s 73 bytes</td>
+<td>PROVED</td>
+<td>PROVED</td>
+</tr>
+<tr class="even">
+<td>My three bytes</td>
+<td>PROVED</td>
+<td>REFUTED</td>
+</tr>
+</tbody>
+</table>
+<p>My favorite detail is buried in the bottom right. In the counterexample Zero gave us, <code>rsi</code>, the register holding the path length, was set to <strong>two</strong>. The receipt doesn’t spell out the path, but there’s exactly one two-byte path my version gets wrong.</p>
+<p class="dots" aria-label="Two dots"><code>..</code></p>
+<p>Across the four functions, the original specs allowed at least one wrong answer in <strong>30 of 41 examples</strong>. We replayed the same 206 input/output pairs against the revised specs. All 41 expected answers still passed. All 63 wrong answers that had slipped through now failed. That brought the count down to <strong>0 of 41</strong> for the answers we tried. <a href="https://github.com/s-sanjay/intent-engine/blob/195b0dd5ef0c31f98056c0e24ecc1b31d4649e1b/zerolang/FINDINGS.md#stronger-path-specs-on-x86-64-and-arm64">Same results on ARM64</a>, same 41 examples.</p>
+<details><summary>Inspect all 41 examples</summary><p>The last column lists the other answers the old spec accepted. The proposed specs rejected all of them. A dash means we found no alternative among the answers we tried.</p><div class="sheet" tabindex="0" role="region" aria-label="All examples, scroll to see further rows"><table><thead><tr><th>Routine</th><th>Input</th><th>Expected</th><th>Also allowed</th></tr></thead><tbody><tr><td>has_dotdot</td><td>&quot;&quot;</td><td>0</td><td>—</td></tr><tr><td>has_dotdot</td><td>.</td><td>0</td><td>1</td></tr><tr><td>has_dotdot</td><td>..</td><td>1</td><td>0</td></tr><tr><td>has_dotdot</td><td>...</td><td>0</td><td>1</td></tr><tr><td>has_dotdot</td><td>../a</td><td>1</td><td>0</td></tr><tr><td>has_dotdot</td><td>a/..</td><td>1</td><td>0</td></tr><tr><td>has_dotdot</td><td>a/../b</td><td>1</td><td>0</td></tr><tr><td>has_dotdot</td><td>a/..b</td><td>0</td><td>1</td></tr><tr><td>has_dotdot</td><td>a/b..</td><td>0</td><td>1</td></tr><tr><td>has_dotdot</td><td>/../</td><td>1</td><td>0</td></tr><tr><td>has_dotdot</td><td>/usr/local/bin/zero</td><td>0</td><td>1</td></tr><tr><td>ext_off</td><td>&quot;&quot;</td><td>-1</td><td>—</td></tr><tr><td>ext_off</td><td>foo</td><td>-1</td><td>—</td></tr><tr><td>ext_off</td><td>.bashrc</td><td>-1</td><td>—</td></tr><tr><td>ext_off</td><td>/a/.env</td><td>-1</td><td>3</td></tr><tr><td>ext_off</td><td>a.b/c</td><td>-1</td><td>—</td></tr><tr><td>ext_off</td><td>a.tar.gz</td><td>5</td><td>-1</td></tr><tr><td>ext_off</td><td>/a/b.txt</td><td>4</td><td>-1</td></tr><tr><td>ext_off</td><td>a/b.</td><td>3</td><td>-1</td></tr><tr><td>ext_off</td><td>a.txt/</td><td>-1</td><td>—</td></tr><tr><td>ext_off</td><td>/a/.env.local</td><td>7</td><td>-1</td></tr><tr><td>basename_off</td><td>&quot;&quot;</td><td>0</td><td>—</td></tr><tr><td>basename_off</td><td>/</td><td>0</td><td>—</td></tr><tr><td>basename_off</td><td>///</td><td>0</td><td>—</td></tr><tr><td>basename_off</td><td>foo</td><td>0</td><td>—</td></tr><tr><td>basename_off</td><td>/foo</td><td>1</td><td>0</td></tr><tr><td>basename_off</td><td>/foo///</td><td>1</td><td>0</td></tr><tr><td>basename_off</td><td>/a/b/c</td><td>5</td><td>0, 1, 3</td></tr><tr><td>basename_off</td><td>/a/b/c///</td><td>5</td><td>0, 1, 3</td></tr><tr><td>basename_off</td><td>a/b/</td><td>2</td><td>0</td></tr><tr><td>basename_off</td><td>a//b</td><td>3</td><td>0</td></tr><tr><td>dirname_len</td><td>&quot;&quot;</td><td>0</td><td>—</td></tr><tr><td>dirname_len</td><td>foo</td><td>0</td><td>1, 2, 3</td></tr><tr><td>dirname_len</td><td>foo//</td><td>0</td><td>1, 2, 3, 4, 5</td></tr><tr><td>dirname_len</td><td>/</td><td>1</td><td>0</td></tr><tr><td>dirname_len</td><td>///</td><td>1</td><td>0, 2, 3</td></tr><tr><td>dirname_len</td><td>/foo</td><td>1</td><td>0, 2, 3, 4</td></tr><tr><td>dirname_len</td><td>/foo//</td><td>1</td><td>0, 2, 3, 4, 5, 6</td></tr><tr><td>dirname_len</td><td>/a/b/c</td><td>4</td><td>0, 1, 2, 3, 5, 6</td></tr><tr><td>dirname_len</td><td>a/b//c/</td><td>3</td><td>0, 1, 2, 4, 5, 6, 7</td></tr><tr><td>dirname_len</td><td>a/b</td><td>1</td><td>0, 2, 3</td></tr></tbody></table></div></details><p>Ten of the 30 came from <code>has_dotdot</code> alone. Five tests expected yes, and the old spec also allowed no. Five more expected no, and the spec also allowed yes. One missing rule, ten chances to notice.</p>
+<p>Of course, if you leave a requirement out of both the tests and the spec, Intent can have a very pleasant afternoon telling you everything looks fine.</p>
+<h2 id="would-you-block-a-merge-over-this">Would you block a merge over this?</h2>
+<p>We put the old ARM64 <code>has_dotdot</code> spec back in a scratch checkout and deleted every test except the one for the empty path. That test passed, of course. <a href="https://github.com/s-sanjay/intent-engine/tree/195b0dd5ef0c31f98056c0e24ecc1b31d4649e1b/zerolang#check-every-pull-request">The CI check</a> pulled the examples from the base branch too and blocked the change.</p>
+<p>I’m happy to block that particular change. I’m less sure about a brand new spec. “Return a boolean and leave memory alone” may be exactly as much as you set out to prove today. I’d like to know whether somebody <em>decided</em> to stop there.</p>
+<p>If you maintain a verified codebase, how do you tell the next person which properties you meant to leave unproved? Where do you put that decision so they’ll actually see it?</p>
+<hr><footer>
+<p><strong>Reproduction notes.</strong> We used Zero 0.19.0 and Z3 5.4.1 for the before-and-after runs. <a href="https://github.com/s-sanjay/intent-engine/blob/195b0dd5ef0c31f98056c0e24ecc1b31d4649e1b/zerolang/README.md#reproduce-the-before-and-after">Here’s how to repeat the catalog check</a>. To <a download="replay.zip" href="replay.zip">repeat the three-byte experiment</a>, unzip the files and run <code>python3 replay.py</code> in the <code>replay</code> directory with Zero and Z3 on your path. The archive includes the <a href="https://github.com/vercel-labs/zerolang/blob/2396921b36497f7e0b954c6c7651432b06757849/catalog/path/has_dotdot@0.0.0/spec.json">original</a> and <a href="https://github.com/s-sanjay/zerolang/blob/2dd73ad884af9696cde6f05c49cc4d3b72ebc29e/catalog/path/has_dotdot@0.0.0/spec.json">revised</a> specs, the contracts and the saved results. You don’t need Intent. The three-byte version never went into the PR.</p>
+</footer></article></main>
+<script>const records={"5": [true, true], "-1": [true, false], "0": [false, false], "1": [false, false], "2": [false, false], "3": [false, false], "4": [false, false], "6": [false, false], "7": [false, false], "8": [false, false]};
+const box=document.getElementById('example'), buttons=[...box.querySelectorAll('button')];
+const item=(name,pass)=>'<div><span>'+name+'</span><strong class="'+(pass?'pass':'fail')+'">'+(pass?'Accepts':'Rejects')+'</strong></div>';
+function show(n){
+ for(const b of buttons) b.setAttribute('aria-pressed',String(b.dataset.n===String(n)));
+ const [a,b]=records[n];
+ box.querySelector('.verdict').innerHTML=item('Test',Number(n)===5)+item('Original spec',a)+item('Proposed spec',b);
+}
+for(const b of buttons)b.addEventListener('click',()=>show(Number(b.dataset.n)));
+show(-1);box.hidden=false;</script></body></html>
