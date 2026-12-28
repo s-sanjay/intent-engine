@@ -2,11 +2,11 @@
 
 ## Review a proved Zerolang spec
 
-Open the `zerolang/intent` branch at the repository root. Follow the [Zero setup](../zerolang/README.md#install). For another project, install the branch preview with `codex plugin marketplace add s-sanjay/intent-engine --ref zerolang/intent` and `codex plugin add intent@intent-engine` in a fresh profile. The installed skill needs the separate `zero-intent` command on PATH.
+Open this repository at its root. Follow the [Zero setup](../zerolang/README.md#install). For another project, install the preview with `codex plugin marketplace add s-sanjay/intent-engine --ref main` and `codex plugin add intent@intent-engine` in a fresh profile. The installed skill needs the separate `zero-intent` command on PATH.
 
 > $intent:zero-intent Check my existing bundle with its own public cases. Show one input where Zero accepts two different answers. Leave the code and spec untouched.
 
-The v0.5.0 tag below contains the original four skills. The new review skill is on this preview branch.
+The v0.5.0 tag below contains the original four skills. The new review skill is on `main`.
 
 ## Standalone Intent
 

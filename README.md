@@ -3,13 +3,11 @@
   <img src="docs/brand/intent.svg" width="340" alt="Intent">
 </picture>
 
-# What did Zero actually prove?
+## Zero proves your code satisfies its specification.
 
-Zero proved a file extension routine. For `a.tar.gz`, its public test expects offset `5`.
-**The proved spec also accepts “no extension.”**
+**Intent shows you what your specification forgot.**
 
-[Zero Intent](zerolang/) checks the project's own examples against the proved spec.
-It shows which other answers Zero would accept for the same input.
+Take the [file extension routine in Zerolang's catalog](https://github.com/vercel-labs/zerolang/tree/7972e54f2991707bd0208eb3491b60b7089c4100/catalog/path/ext_off@0.0.0). Its own test expects offset `5` for `a.tar.gz`. The proved spec also accepts `-1`, meaning **no extension**.
 
 ```text
 $ zero intent check catalog/path/ext_off@0.0.0
@@ -18,11 +16,15 @@ intent      5/10 flagged  (examples)
   Returning -1 every time satisfies the spec on all 10 examples.
 ```
 
-[Install with uv](zerolang/README.md#install) · [Read the field report](zerolang/FINDINGS.md) · [See the native proofs](https://github.com/s-sanjay/intent-engine/actions/workflows/zerolang.yml?query=branch%3Azerolang%2Fintent)
+[Install with uv](zerolang/README.md#install) · [Reproduce this check](zerolang/README.md#check-a-real-bundle) · [Read the findings](zerolang/FINDINGS.md)
 
-In Codex, try [`$intent:zero-intent`](docs/codex.md#review-a-proved-zerolang-spec) with an existing catalog bundle.
+Intent runs a fresh proof, then asks Zero’s own evaluator which other answers satisfy the spec for the same inputs. A flagged answer shows what the proof leaves open. The search is bounded and needs no AI model.
 
-This branch previews the Zerolang extension. The [standalone tool](https://github.com/s-sanjay/intent-engine/tree/v0.5.0) remains available.
+**What changed when we fixed the specs?** We strengthened four x86-64 path specifications and their loop invariants. All four routines still proved on the original machine code. The same 41 public examples went from **30 flagged to 0**.
+
+In Codex, try [`$intent:zero-intent`](docs/codex.md#review-a-proved-zerolang-spec) on an existing catalog bundle.
+
+The Zerolang extension is in preview. The [standalone tool](https://github.com/s-sanjay/intent-engine/tree/v0.5.0) remains available.
 
 <details>
 <summary>Standalone Intent v0.5.0 guide</summary>

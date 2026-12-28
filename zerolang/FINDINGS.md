@@ -34,6 +34,19 @@ The [first branch of the spec](https://github.com/vercel-labs/zerolang/blob/7972
 
 A stronger rule could require −1 **if and only if** no qualifying dot exists. Otherwise require the last qualifying dot in the final component. The [original implementation](https://github.com/vercel-labs/zerolang/blob/7972e54f2991707bd0208eb3491b60b7089c4100/catalog/path/ext_off@0.0.0/src/x86_64/ext_off.hex) was proved as published. The alternatives above describe the spec's freedom. We did not observe the implementation returning them.
 
+## After strengthening the four x86-64 path specs
+
+We repeated the check on [upstream revision 2396921](https://github.com/vercel-labs/zerolang/tree/2396921b36497f7e0b954c6c7651432b06757849/catalog/path) and a local patch. The patch preserves the input domains, public examples and machine code. It adds conditions on component boundaries, the final qualifying dot, the directory prefix and exact two-dot components. The loop invariants now carry these facts through the scan.
+
+| Routine | Flagged before | Flagged after | Previously accepted wrong answers now rejected |
+|---|---:|---:|---:|
+| `ext_off` | 5/10 | 0/10 | 5 |
+| `dirname_len` | 9/10 | 0/10 | 38 |
+| `basename_off` | 6/10 | 0/10 | 10 |
+| `has_dotdot` | 10/11 | 0/11 | 10 |
+
+All four original routines proved against both versions with Zero 0.19.0 and Z3 5.4.1. Both runs used byte-identical probes. Of 206 proposed outputs, only the 41 published answers satisfied the revised specs. Zero 0.18.2 also proved the revised versions. The pinned study above continues to exercise the original, weaker specs.
+
 ## ZilchJS page count
 
 The [Wasm helper](https://github.com/richardanaya/zilchjs/blob/8e3ab4fde7c786c30a4628e2ce6f727b388526e5/scripts/engine/leaves_pure.py#L92-L96) computes the number of 65,536-byte pages needed for a byte count. Its [unrestricted u32 spec](https://github.com/richardanaya/zilchjs/blob/8e3ab4fde7c786c30a4628e2ce6f727b388526e5/specs/leaf_pages_for_bytes.spec.json) uses the same fixed-width addition and shift as the [12-byte body](https://github.com/richardanaya/zilchjs/blob/8e3ab4fde7c786c30a4628e2ce6f727b388526e5/src/wasm32/leaf_pages_for_bytes.hex). Both wrap before shifting. We packaged that body as a single function using the [project's module layout](https://github.com/richardanaya/zilchjs/blob/8e3ab4fde7c786c30a4628e2ce6f727b388526e5/scripts/verify-leaves.py#L51-L67) and compared the fresh proof's spec digest with its [manifest](https://github.com/richardanaya/zilchjs/blob/8e3ab4fde7c786c30a4628e2ce6f727b388526e5/manifest.json#L283-L289).

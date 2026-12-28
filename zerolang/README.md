@@ -11,7 +11,7 @@ Run a fresh `zero prove`. Then ask Zero's own `spec-eval` to check each public e
 Use Python 3.10+, [Zero](https://github.com/vercel-labs/zerolang/releases/tag/v0.18.2) and [Z3](https://github.com/Z3Prover/z3/releases/tag/z3-5.4.1) on your PATH. The tested combination is Zero 0.18.2 and Z3 5.4.1 on x86-64 Linux. The Python companion has no runtime packages or model calls.
 
 ```bash
-git clone --branch zerolang/intent --single-branch https://github.com/s-sanjay/intent-engine.git
+git clone --single-branch https://github.com/s-sanjay/intent-engine.git
 cd intent-engine
 uv tool install ./zerolang
 zero-intent check --help
@@ -73,4 +73,4 @@ Use `--evidence DIR` with a fresh directory for the input digests, native receip
 
 From the repository root, with Node.js 20+ in addition to the tools above, run `python3 zerolang/replay.py`. It requires network access to pinned raw GitHub files and a new `evidence/` directory. It checks the observed findings as regression tests, so the study succeeds when the individual exit statuses match the recorded results. It executes only the reviewed 12-byte Wasm body for the page-count cross-check. No upstream build scripts run. For local adapter tests use `python3 -m unittest discover -s zerolang -v`.
 
-The [workflow](../.github/workflows/zerolang.yml) pins and checks both tool downloads, tests the uv entry point and uploads the evidence. [Codex skill](../.agents/skills/zero-intent/SKILL.md)
+The [manual workflow](../.github/workflows/zerolang.yml) pins and checks both tool downloads, tests the uv entry point and uploads the evidence. [Codex skill](../.agents/skills/zero-intent/SKILL.md)

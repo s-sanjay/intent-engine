@@ -41,7 +41,7 @@ Anyone may propose a change. Maintainers review contracts against sources, run i
 
 ## Edit the Codex plugin
 
-The [plugin manifest](.agents/.codex-plugin/plugin.json) points to four [skills](.agents/skills). The repository marketplace and the checkout share the same files. Keep each skill focused on a single outcome and preserve read-only behavior for explanation and review requests. Changes to commands should update the [shared reference](.agents/references/engine.md) and [worked prompts](docs/codex.md). Use `python3 -m unittest tests.test_codex` to check the plugin layout and local installation. The installation test uses a temporary profile and requires a Codex CLI with plugin support.
+The [plugin manifest](.agents/.codex-plugin/plugin.json) points to five [skills](.agents/skills). The repository marketplace and the checkout share the same files. Keep each skill focused on a single outcome and preserve read-only behavior for explanation and review requests. Changes to commands should update the [shared reference](.agents/references/engine.md) and [worked prompts](docs/codex.md). Use `python3 -m unittest tests.test_codex` to check the plugin layout and local installation. The installation test uses a temporary profile and requires a Codex CLI with plugin support.
 
 ## Reproduce the downloads
 

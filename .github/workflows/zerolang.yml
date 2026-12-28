@@ -1,8 +1,5 @@
 name: Zero Intent
 on:
-  push:
-    branches: [zerolang/intent, main]
-    paths: ['zerolang/**', '.github/workflows/zerolang.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -59,5 +56,6 @@ jobs:
         if: always()
         with:
           name: zero-intent-evidence
+          retention-days: 1
           path: evidence/
           if-no-files-found: warn
