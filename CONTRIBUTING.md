@@ -5,7 +5,7 @@ Start with one behavior that would be easy to change by accident. A short, indep
 ## First five minutes
 
 1. Fork the repository and clone your fork. Create a branch for one change.
-2. To trace one concrete decision, try the [shipping exercise](examples/shipping/README.md) or use the [four Codex prompts](docs/codex.md).
+2. To trace one concrete decision, try the [shipping exercise](examples/shipping/README.md) or use the [Codex prompts](docs/codex.md).
 3. Run `python3 -m intent explain tantivy.whitespace separator=160`. Check the argument against the [pinned source](https://github.com/quickwit-oss/tantivy/blob/0.22.0/src/tokenizer/whitespace_tokenizer.rs#L33).
 4. Compare `python3 -m intent compare tantivy.whitespace -- python3 examples/whitespace.py --naive` with the same command without `--naive`. The first exits with 1 and the second exits with 0.
 5. Pick a task below. If a proposed change affects the file format or CLI, open a design issue first. A small correction can go directly to a pull request.
@@ -41,7 +41,7 @@ Anyone may propose a change. Maintainers review contracts against sources, run i
 
 ## Edit the Codex plugin
 
-The [plugin manifest](.agents/.codex-plugin/plugin.json) points to five [skills](.agents/skills). The repository marketplace and the checkout share the same files. Keep each skill focused on a single outcome and preserve read-only behavior for explanation and review requests. Changes to commands should update the [shared reference](.agents/references/engine.md) and [worked prompts](docs/codex.md). Use `python3 -m unittest tests.test_codex` to check the plugin layout and local installation. The installation test uses a temporary profile and requires a Codex CLI with plugin support.
+The [plugin manifest](.agents/.codex-plugin/plugin.json) points to six [skills](.agents/skills). The repository marketplace and the checkout share the same files. Keep each skill focused on a single outcome and preserve read-only behavior for explanation and review requests. Changes to commands should update the [shared reference](.agents/references/engine.md) and [worked prompts](docs/codex.md). Use `python3 -m unittest tests.test_codex` to check the plugin layout and local installation. The installation test uses a temporary profile and requires a Codex CLI with plugin support.
 
 ## Reproduce the downloads
 

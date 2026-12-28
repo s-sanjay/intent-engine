@@ -1,8 +1,37 @@
 # Use Intent in Codex
 
+## Install the plugin
+
+In a terminal with the Codex CLI, run
+
+```sh
+codex plugin marketplace add s-sanjay/intent-engine --ref main
+codex plugin add intent@intent-engine
+```
+
+Open a new Codex session in your project. You can use the five everyday skills without Zero or Z3. If you're already in the Intent repository, Codex can use the [skills in this checkout](../.agents/skills) directly.
+
+## Find a missing test
+
+> $intent:challenge Free shipping starts at `$50`. We test `$49` and `$51`. What could we break without noticing?
+
+Both `>= 50` and `> 50` fit those tests. The one order they disagree about costs exactly $50.
+
+Try it on your own code. The [challenge skill](../.agents/skills/challenge/SKILL.md) reads the rule and tests, then looks for one input that separates two possible behaviors. It leaves your files alone. You can start with a sentence, a function or a test file. No contract file is required.
+
+> $intent:challenge Read the checkout code and its tests. Find one missing case. Give me the assertion you’d add and tell me which checks you ran.
+
+For a [yes/no rule on one integer](contracts.md#try-a-rule-without-a-file), you can run the checker yourself with uv and Git.
+
+```sh
+uvx --from git+https://github.com/s-sanjay/intent-engine@main intent challenge --rule 'x >= 50' --no 49 --yes 51
+```
+
+The command needs no model. A hand trace in Codex is a suggestion until you run the relevant tests.
+
 ## Review a proved Zerolang spec
 
-Open this repository at its root. Follow the [Zero setup](../zerolang/README.md#install). For another project, install the preview with `codex plugin marketplace add s-sanjay/intent-engine --ref main` and `codex plugin add intent@intent-engine` in a fresh profile. The installed skill needs the separate `zero-intent` command on PATH.
+Only this skill needs the [Zero tools](../zerolang/README.md#install). Install `zero-intent`, Zero and Z3 and put them on PATH.
 
 > $intent:zero-intent Check my existing bundle with its own public cases. Show one input where Zero accepts two different answers. Leave the code and spec untouched.
 
@@ -10,26 +39,9 @@ Open this repository at its root. Follow the [Zero setup](../zerolang/README.md#
 
 For every pull request, [run the same checker without Codex](../zerolang/README.md#check-every-pull-request).
 
-The v0.5.0 tag below contains the original four skills. The new review skill is on `main`.
+## Work through the shipping example
 
-## Standalone Intent
-
-Start with one decision your users can observe. For example, a customer expects an order of exactly $50 to qualify for free shipping. Read the [policy](../examples/shipping/policy.md), trace the [code](../examples/shipping/original.py), or check the [port](../examples/shipping/rewrite.mjs).
-
-## Set up
-
-**In a clone of this repository**, open Codex at the project root. Codex can discover the [repository skills](../.agents/skills) directly. With Python 3.11+ you can run the checks from source. The JavaScript example also needs Node.js.
-
-**In your own project**, install the plugin using a Codex CLI with `codex plugin marketplace add` and `codex plugin add` support.
-
-```sh
-codex plugin marketplace add s-sanjay/intent-engine --ref v0.5.0
-codex plugin add intent@intent-engine
-```
-
-Open a new Codex session in the project. Type `$` to see the skills or use `/skills`. If they are missing, check `codex plugin list --marketplace intent-engine` and that you are using the same Codex profile. The marketplace is the public [Intent repository](../.agents/plugins/marketplace.json).
-
-The [plugin](../.agents/.codex-plugin/plugin.json) contains instructions, examples and a shared [command reference](../.agents/references/engine.md). It has no hooks, remote service or background process. Codex can read code without the CLI. To execute checks in another project it can use an installed Intent CLI or fetch the pinned version with uv and Git. For an offline project, prepare the CLI first with `uv tool install git+https://github.com/s-sanjay/intent-engine@v0.5.0`.
+The following prompts use the [shipping exercise](../examples/shipping/README.md) in this repository. The Python checks need Python 3.11 or later. The JavaScript port also needs Node.js. In another project, use the same prompts with your own paths.
 
 ## Understand code
 

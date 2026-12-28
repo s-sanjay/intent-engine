@@ -2,6 +2,17 @@
 
 A contract describes one deterministic output over a bounded set of named inputs. Put an `intent.toml` in any nested folder under the current directory's `contracts/`. Use `intent list` to discover IDs. Most commands accept an exact ID, a project prefix such as `sqlite`, a directory, or a file path. For single-contract commands, use a full ID. A project prefix selects its top-level intent.toml if present, otherwise it needs an unambiguous match.
 
+## Try a rule without a file
+
+```sh
+intent challenge --rule 'x >= 50' --no 49 --yes 51
+intent challenge --rule 'x >= 50' --no 49 --yes 50 51 --strict
+```
+
+Use `x` for one integer input. Supply at least two different inputs under `--yes` (expected true) or `--no` (expected false). Intent checks the inclusive range between the smallest and largest examples, up to 100,000 integers. In the first command both `x >= 50` and `x > 50` fit the examples. The second command adds the case that tells them apart.
+
+A mismatch with an expected answer fails the check. A change that escapes your examples is a warning, or a failure with `--strict`. A pass only covers the rule edits and range tested. For more inputs, explicit ranges or saved reviews, use a contract file.
+
 ## A complete contract
 
 ```toml

@@ -13,7 +13,7 @@ from intent import __version__
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / ".agents"
-TASKS = {"understand", "encode", "rewrite", "review", "zero-intent"}
+TASKS = {"understand", "encode", "rewrite", "review", "challenge", "zero-intent"}
 
 
 def read(path):
@@ -47,8 +47,12 @@ class CodexTests(unittest.TestCase):
         readme = read(ROOT / "README.md")
         self.assertIn("$intent:zero-intent", readme)
         self.assertIn("docs/codex.md#review-a-proved-zerolang-spec", readme)
-        self.assertIn(f"https://github.com/s-sanjay/intent-engine/tree/v{__version__}", readme)
-        self.assertIn(f"@v{__version__} intent", read(PLUGIN / "references/engine.md"))
+        self.assertIn("https://s-sanjay.github.io/intent-engine/the-missing-dots/", readme)
+        self.assertIn("$intent:challenge", readme)
+        self.assertNotIn("Standalone Intent v0.5.0", readme)
+        self.assertNotIn("/tree/v0.5.0", readme)
+        self.assertIn("--rule 'x >= 50' --no 49 --yes 51", readme)
+        self.assertRegex(read(PLUGIN / "references/engine.md"), r"intent-engine@[a-f0-9]{40} intent")
 
     @unittest.skipUnless(shutil.which("codex"), "Codex CLI not installed")
     def test_local_install_in_disposable_profile(self):

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Find a missing test"
+  short_description: "Show one input your examples leave undecided"
+  default_prompt: "Use $intent:challenge to find a small change these tests would miss. Show the missing input and both answers. Leave the files alone."

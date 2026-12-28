@@ -1,7 +1,7 @@
 {
   "name": "intent",
   "version": "0.5.0",
-  "description": "Check a proved Zero spec against real examples, understand code, encode behavior and review rewrites.",
+  "description": "Find missing tests, review rewrites and check proved Zero specs against examples.",
   "author": {"name": "Intent Engine contributors"},
   "homepage": "https://github.com/s-sanjay/intent-engine",
   "repository": "https://github.com/s-sanjay/intent-engine",
@@ -18,7 +18,7 @@
     "logo": "./assets/icon.svg",
     "defaultPrompt": [
       "Use $intent:zero-intent to check a proved Zerolang spec against its existing examples.",
-      "Use $intent:encode to turn a requirement into an executable contract.",
+      "Use $intent:challenge to find a change my tests would miss.",
       "Use $intent:rewrite to port a function and check the result against the original."
     ]
   }

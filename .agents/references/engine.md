@@ -4,8 +4,12 @@ Work from the target project's root. The examples below use `intent` to mean one
 
 - In the Intent Engine checkout, use `python3 -m intent` with Python 3.11 or newer.
 - In another project, prefer the project's pinned command or an installed `intent` with the expected commands. Check `intent --version` and `intent --help`.
-- When uv and Git are available and dependency downloads are permitted, use `uvx --from git+https://github.com/s-sanjay/intent-engine@v0.5.0 intent`. This fetches the tagged CLI into uv's cache. It does not install a global tool.
+- When uv and Git are available and dependency downloads are permitted, use `uvx --from git+https://github.com/s-sanjay/intent-engine@ffa87f70dbbde384af56d022e2dd6e11641c474a intent`. This fetches a pinned CLI revision into uv's cache. It does not install a global tool.
 - If execution is unavailable, use source and tests to make progress. Say which checks remain unrun. Never claim to have compared a program based on a predicted result.
+
+## Find a missing test
+
+For a yes/no rule on one integer, try `intent challenge --rule 'x >= 50' --no 49 --yes 51`. The examples come from the requirement or tests. The checker tries small rule changes across the integers from the smallest example through the largest. A surviving change gives an input where the answers differ. No contract file or Zero installation is needed. Use `--strict` to fail on a surviving change.
 
 ## Zerolang specifications
 
