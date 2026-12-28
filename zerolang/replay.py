@@ -104,7 +104,7 @@ def replay():
     ROOT.mkdir(exist_ok=False)
     (ROOT / "sources.json").write_text(json.dumps([ZERO, ZILCH, REALITY], indent=2))
     # Pin the observed results *after* discovery. Only this test harness knows them.
-    for family, name, total, flagged, constant in [
+    for family, name, total, with_gaps, constant in [
         ("path", "ext_off", 10, 5, -1),
         ("path", "dirname_len", 10, 9, 0),
         ("path", "basename_off", 10, 6, 0),
@@ -116,9 +116,9 @@ def replay():
         ("time", "rfc3339_date_valid", 18, 0, None),
     ]:
         d = catalog(name, family)
-        result = review(d, d, expect=int(flagged > 0))
-        expected_constants = [constant] if flagged else []
-        if (result["findings"] != flagged or len(result["cases"]) != total or
+        result = review(d, d, expect=int(with_gaps > 0))
+        expected_constants = [constant] if with_gaps else []
+        if (result["findings"] != with_gaps or len(result["cases"]) != total or
                 result["constant_alternatives"] != expected_constants or
                 any(r["expected"] not in r["accepted"] for r in result["cases"])):
             raise RuntimeError(f"catalog results changed for {name}")
@@ -151,7 +151,7 @@ def replay():
                expect=0, refused=name == "three-shift")
 
     summary = ["## Zero Intent replay", "",
-               "| Routine | Zero verdict | Review | Flagged / checked |",
+               "| Routine | Zero verdict | Review | Inputs needing review |",
                "|---|---|---|---:|"]
     for path in sorted(ROOT.glob("*/audit/receipt.json")):
         verdict = json.loads(path.read_text())["verdict"]
@@ -160,10 +160,11 @@ def replay():
         if report_file.exists():
             report = json.loads(report_file.read_text())
             basis = report["basis"]
-            counts = f"{report['findings']} / {len(report['cases'])}"
+            counts = f"{report['findings']} of {len(report['cases'])}"
         summary.append(f"| {path.parents[1].name} | {verdict} | {basis} | {counts} |")
-    summary += ["", "A flag counts an input, not a distinct defect. The evidence artifact "
-                "contains the original inputs, receipts and individual evaluations."]
+    summary += ["", "Several inputs can expose the same gap. Zero means no gap was found "
+                "among the answers tested. The spec may still be incomplete. The evidence "
+                "artifact contains the original inputs, receipts and individual evaluations."]
     report_text = "\n".join(summary) + "\n"
     (ROOT / "summary.md").write_text(report_text)
     if os.environ.get("GITHUB_STEP_SUMMARY"):

@@ -1,0 +1,14 @@
+name: Check Zerolang specifications
+description: Prove changed catalog bundles and check their specs against public examples
+inputs:
+  base:
+    description: Base commit to compare against, available in the checkout
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Check changed specs with Zero and Z3
+      shell: bash
+      env:
+        BASE: ${{ inputs.base }}
+      run: bash "$GITHUB_ACTION_PATH/ci.sh" "$BASE"

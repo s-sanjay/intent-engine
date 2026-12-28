@@ -210,11 +210,12 @@ def check(args, out):
         args.contract = directory / "contract.json"
         args.cases = args.cases or directory / "tests/public.json"
         catalog = read(args.contract)
-        require(catalog["target"] == "linux-x86_64", "automatic bundle mode needs x86-64")
-        images = list((directory / "src/x86_64").glob("*.hex"))
-        require(len(images) == 1, "expected one src/x86_64/*.hex")
+        arch = {"linux-x86_64": "x86_64", "linux-aarch64": "aarch64"}.get(catalog["target"])
+        require(arch, "automatic bundle mode needs Linux x86-64 or ARM64")
+        images = list((directory / "src" / arch).glob("*.hex"))
+        require(len(images) == 1, f"expected one src/{arch}/*.hex")
         args.hex = images[0]
-        hints = directory / "proof/x86_64/proof.json"
+        hints = directory / "proof" / arch / "proof.json"
         if hints.exists():
             args.hints = hints
     require(args.spec and args.hex, "provide a catalog bundle or --spec and --hex")
@@ -234,6 +235,8 @@ def check(args, out):
     if contract:
         flags += ["--contract", args.contract]
     code = ["--hex", args.hex]
+    if target == "linux-aarch64" and contract:
+        code.extend(["--profile", contract["isa_profile"]])
     for field in ("hints", "func", "offset", "length"):
         if getattr(args, field):
             code.extend(["--" + field, getattr(args, field)])
@@ -270,48 +273,133 @@ def check(args, out):
 
 def describe(report):
     rows = report["cases"]
-    n = report["findings"]
     print(f"zero prove  {report['proof']}  ({report['target']})")
-    print(f"intent      {n}/{len(rows)} flagged  ({report['basis']})")
+    alternatives = sum(row["status"] == "ALTERNATIVE_ACCEPTED" for row in rows)
+    rejected = sum(row["status"] == "EXAMPLE_REJECTED" for row in rows)
+    if alternatives:
+        noun = "example" if len(rows) == 1 else "examples"
+        verb = "accepts" if alternatives == 1 else "accept"
+        print(f"intent      {alternatives} of {len(rows)} {noun} also {verb} a wrong answer")
+    if rejected:
+        print(f"intent      the spec rejects the expected answer in {rejected} of {len(rows)} cases")
+    if report["basis"] != "examples":
+        print(f"intent      review the {report['basis']}")
+    elif not report["findings"]:
+        noun = "example" if len(rows) == 1 else "examples"
+        print(f"intent      no gap found in {len(rows)} {noun} among the answers tested")
+        print("            The specification may still be incomplete.")
     for value in report["constant_alternatives"]:
         print(f"  Returning {value} every time satisfies the spec on all {len(rows)} examples.")
     for row in rows:
         if row["status"] == "NO_WITNESS":
             continue
-        values = dict(row["inputs"])
-        for k, value in list(values.items()):
+        values = []
+        for k, value in row["inputs"].items():
             if k.endswith("_hex") and isinstance(value, str):
-                values[k] = repr(bytes.fromhex(value))
+                k, value = k[:-4], bytes.fromhex(value)
+            values.append(f"{k}={value!r}")
         label = "ceil" if row["status"] == "REVIEW_ROUNDING" else "expected"
-        print(f"  {row['status']}  {row['name']}  {values}")
+        print(f"  {row['name']!r}  {', '.join(values)}")
         print(f"    {label} {row['expected']}   spec accepts {row['accepted']}")
-    if not n:
-        print("No alternative found among the values tested.")
+
+
+def git(*args):
+    proc = subprocess.run(["git", *args], capture_output=True, timeout=30)
+    require(proc.returncode == 0, proc.stderr.decode(errors="replace").strip() or "git failed")
+    return proc.stdout
+
+
+def changed_bundles(base):
+    """Discover new bundles and changes to their proof inputs from the checkout root."""
+    require(not git("rev-parse", "--show-prefix").strip(), "run ci at the Git repository root")
+    revision = git("rev-parse", "--verify", "--end-of-options", base + "^{commit}").decode().strip()
+
+    def paths(*args):
+        return {Path(os.fsdecode(p)) for p in git(*args, "--", "catalog").split(b"\0") if p}
+
+    prior = paths("ls-tree", "-r", "--name-only", "-z", revision)
+    touched = paths("diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", revision)
+    touched |= paths("ls-files", "--others", "--exclude-standard", "-z")
+    directories = set()
+    for p in touched:
+        for directory in p.parents:
+            if directory == Path("catalog"):
+                break
+            spec = directory / "spec.json"
+            if spec in prior or spec in touched or spec.is_file():
+                directories.add(directory)
+                break
+    return revision, [(d, d / "tests/public.json" in touched and d / "tests/public.json" in prior)
+                      for d in sorted(directories)]
+
+
+def ci(args, out):
+    """Check each proposal and replay the base examples if the proposal changed them."""
+    revision, bundles = changed_bundles(args.base)
+    if not bundles:
+        print("No changed catalog bundles with a spec.")
+        return 0
+    status = 0
+    blocked = set()
+    for index, (bundle, changed_cases) in enumerate(bundles):
+        public = bundle / "tests/public.json"
+        reviews = [("current", public)]
+        if changed_cases:
+            reference = out / f"base-{index}.json"
+            reference.write_bytes(git("show", f"{revision}:{public.as_posix()}"))
+            reviews.append(("base", reference))
+        for source, cases in reviews:
+            print(f"Checking {bundle.as_posix()!r} with {source} examples", flush=True)
+            evidence = out / f"{index}-{source}"
+            evidence.mkdir()
+            try:
+                result = check(argparse.Namespace(bundle=bundle, cases=cases, limit=args.limit,
+                               contract=None, hex=None, hints=None, target=None, spec=None,
+                               func=None, offset=None, length=None), evidence)
+                describe(result)
+                if result["findings"]:
+                    blocked.add(bundle)
+                    status = max(status, 1)
+            except CHECK_ERRORS as exc:
+                print(f"zero-intent: inconclusive: {exc}", file=sys.stderr)
+                blocked.add(bundle)
+                status = 2
+    print(f"Changed bundles checked  {len(bundles)}    Blocked  {len(blocked)}")
+    return status
+
+
+CHECK_ERRORS = (ValueError, OSError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired)
 
 
 def main():
     parser = argparse.ArgumentParser(prog="zero-intent", description=__doc__)
-    cmd = parser.add_subparsers(required=True).add_parser("check", help="prove, then challenge")
-    cmd.add_argument("bundle", type=Path, nargs="?", help="Zero x86-64 catalog directory")
+    commands = parser.add_subparsers(dest="command", required=True)
+    gate = commands.add_parser("ci", help="check catalog bundles changed since a Git revision")
+    gate.add_argument("--base", required=True, help="base branch or commit SHA available locally")
+    cmd = commands.add_parser("check", help="prove, then challenge")
+    cmd.add_argument("bundle", type=Path, nargs="?", help="Zero x86-64 or ARM64 catalog directory")
     for flag in ("spec", "contract", "hex", "hints", "cases"):
         cmd.add_argument("--" + flag, type=Path)
     for flag in ("target", "func", "offset", "length"):
         cmd.add_argument("--" + flag)
-    cmd.add_argument("--limit", type=int, default=32, help="highest small index to try (1..256)")
-    cmd.add_argument("--evidence", type=Path, help="create a fresh directory for native JSON evidence")
+    for subcommand in (gate, cmd):
+        subcommand.add_argument("--limit", type=int, default=32, help="highest small index to try (1..256)")
+        subcommand.add_argument("--evidence", type=Path, help="create a fresh directory for native JSON evidence")
     cmd.add_argument("--json", action="store_true", help="print the summary as JSON")
     args = parser.parse_args()
     try:
         with tempfile.TemporaryDirectory() as temp:
             if args.evidence:
                 args.evidence.mkdir(parents=True, exist_ok=False)
+            if args.command == "ci":
+                return ci(args, args.evidence or Path(temp))
             result = check(args, args.evidence or Path(temp))
         if args.json:
             print(json.dumps(result))
         else:
             describe(result)
         return 1 if result["findings"] else 0
-    except (ValueError, OSError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired) as exc:
+    except CHECK_ERRORS as exc:
         print(f"zero-intent: inconclusive: {exc}", file=sys.stderr)
         return 2
 
